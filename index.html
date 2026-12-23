@@ -1,0 +1,3161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>XMAS.SYS // 致 Xu-Reta (一睿) 的赛博机器人芯片圣诞星河</title>
+<style>
+  :root {
+    --bg-a: #03050d;
+    --bg-b: #081024;
+    --primary: #00f5ff;
+    --secondary: #ff3fa4;
+    --gold: #ffd166;
+    --emerald: #2effb4;
+    --violet: #a78bfa;
+    --panel: rgba(8, 14, 30, 0.72);
+    --panel-strong: rgba(8, 14, 30, 0.90);
+    --border: rgba(0, 245, 255, 0.28);
+    --border-soft: rgba(255, 255, 255, 0.12);
+    --text: #eef6ff;
+    --muted: #93a7c7;
+    --shadow-glow: 0 0 28px rgba(0, 245, 255, 0.18), 0 12px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  [data-theme="aurora"] {
+    --bg-a: #020814;
+    --bg-b: #061b2f;
+    --primary: #5ef2ff;
+    --secondary: #7b8cff;
+    --gold: #e6f7ff;
+    --emerald: #38f9b8;
+    --border: rgba(94, 242, 255, 0.3);
+    --shadow-glow: 0 0 28px rgba(94, 242, 255, 0.2), 0 12px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  [data-theme="rosegold"] {
+    --bg-a: #0d050c;
+    --bg-b: #210d1b;
+    --primary: #ffb8a8;
+    --secondary: #ff6b9d;
+    --gold: #ffe099;
+    --emerald: #f7c6ff;
+    --border: rgba(255, 184, 168, 0.32);
+    --shadow-glow: 0 0 28px rgba(255, 107, 157, 0.2), 0 12px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  [data-theme="emerald"] {
+    --bg-a: #020a07;
+    --bg-b: #071e15;
+    --primary: #34f5a3;
+    --secondary: #ff4d6d;
+    --gold: #ffd45e;
+    --emerald: #7ef9c8;
+    --border: rgba(52, 245, 163, 0.3);
+    --shadow-glow: 0 0 28px rgba(52, 245, 163, 0.18), 0 12px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 42%, var(--bg-b) 0%, var(--bg-a) 68%, #010206 100%);
+    color: var(--text);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono {
+    font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", "Consolas", ui-monospace, monospace;
+  }
+
+  /* Full-screen visual layers */
+  #gl-canvas, #fx-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  #gl-canvas { z-index: 1; }
+  #fx-canvas { z-index: 2; pointer-events: none; }
+
+  /* Subtle cyber scanlines & vignette */
+  .vignette {
+    position: fixed; inset: 0; z-index: 3; pointer-events: none;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px),
+      radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,0.58) 100%);
+  }
+
+  /* 3D Gallery Overlay Layer */
+  #gallery-layer {
+    position: fixed; inset: 0; z-index: 4;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  #gallery-layer.active { opacity: 1; }
+  .holo-card {
+    position: absolute;
+    left: 0; top: 0;
+    width: 178px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: linear-gradient(155deg, rgba(12, 22, 48, 0.94), rgba(5, 9, 22, 0.92));
+    border: 1px solid var(--border);
+    box-shadow: 0 0 22px rgba(0, 245, 255, 0.16), inset 0 1px 0 rgba(255,255,255,0.18);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transform-origin: center center;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    will-change: transform, opacity;
+  }
+  .holo-card:hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 28px rgba(255, 209, 102, 0.42), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .holo-card.photo-card {
+    padding: 7px;
+    width: 172px;
+  }
+  .holo-card.photo-card img {
+    width: 100%; height: 118px; object-fit: cover; border-radius: 9px; display: block;
+    margin-bottom: 6px;
+  }
+  .hc-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;
+  }
+  .hc-venue {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+    padding: 2px 6px; border-radius: 999px;
+    background: rgba(0, 245, 255, 0.14); color: var(--primary);
+    border: 1px solid rgba(0, 245, 255, 0.3);
+    white-space: nowrap;
+  }
+  .hc-venue.paper { background: rgba(255, 63, 164, 0.14); color: #ff8bc8; border-color: rgba(255,63,164,0.35); }
+  .hc-venue.wish { background: rgba(255, 209, 102, 0.16); color: var(--gold); border-color: rgba(255,209,102,0.4); }
+  .hc-metric {
+    font-size: 10px; color: var(--gold); font-weight: 700; white-space: nowrap;
+  }
+  .hc-title {
+    font-size: 12.5px; font-weight: 700; line-height: 1.32; color: #f6fbff; margin-bottom: 5px;
+  }
+  .hc-sub {
+    font-size: 10.5px; line-height: 1.4; color: var(--muted);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .hc-foot {
+    margin-top: 7px; font-size: 10px; color: var(--emerald); opacity: 0.9;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Top-Left Brand Header */
+  #brand-hud {
+    position: fixed; top: 18px; left: 20px; z-index: 12;
+    display: flex; flex-direction: column; gap: 6px;
+    pointer-events: auto;
+  }
+  .brand-chip {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 9px 14px; border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-glow);
+  }
+  .status-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 12px var(--emerald);
+    animation: pulseDot 2s infinite ease-in-out;
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.65; }
+  }
+  .brand-title {
+    font-size: 14px; font-weight: 800; letter-spacing: 0.08em;
+    background: linear-gradient(90deg, #fff, var(--primary), var(--gold));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand-sub {
+    font-size: 11px; color: var(--muted); padding-left: 4px;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+  }
+  .progress-pill {
+    display: inline-flex; align-items: center; gap: 8px; width: fit-content;
+    padding: 5px 11px; border-radius: 999px; font-size: 11px;
+    background: rgba(8, 14, 30, 0.66);
+    border: 1px solid var(--border-soft);
+    backdrop-filter: blur(10px);
+    color: var(--gold);
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .progress-pill:hover { border-color: var(--gold); transform: translateY(-1px); }
+  .mini-bar {
+    width: 64px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden;
+  }
+  .mini-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--primary), var(--gold));
+    transition: width 0.35s ease;
+  }
+
+  /* Top-Right Live Blessing Ticker & Gesture Camera Preview */
+  #top-right-hud {
+    position: fixed; top: 18px; right: 20px; z-index: 12;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  }
+  .wish-banner {
+    max-width: 356px;
+    padding: 8px 14px; border-radius: 12px;
+    background: var(--panel);
+    border: 1px solid rgba(255, 209, 102, 0.32);
+    backdrop-filter: blur(12px);
+    font-size: 12px; line-height: 1.45;
+    color: #fff3cf;
+    box-shadow: 0 0 20px rgba(255, 209, 102, 0.14);
+    text-align: right;
+  }
+  .wish-banner .wish-tag {
+    font-size: 10px; color: var(--gold); letter-spacing: 0.1em; display: block; margin-bottom: 2px;
+  }
+
+  /* Graph Filter Bar */
+  #graph-filters {
+    position: fixed; top: 96px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    z-index: 14;
+    display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px;
+    max-width: calc(100vw - 32px);
+    overflow-x: auto;
+    padding: 5px 7px; border-radius: 999px;
+    background: rgba(6, 12, 28, 0.84);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-glow);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s, transform 0.35s, left 0.35s;
+  }
+  #graph-filters::-webkit-scrollbar { height: 0; }
+  #graph-filters.active {
+    opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0);
+  }
+  .filter-chip {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    font-size: 11.5px; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    transition: all 0.2s; font-family: inherit; white-space: nowrap; flex-shrink: 0;
+  }
+  .filter-chip:hover { color: #fff; background: rgba(255,255,255,0.08); }
+  .filter-chip.active {
+    color: #04101a; font-weight: 700;
+    background: linear-gradient(90deg, var(--primary), var(--emerald));
+    box-shadow: 0 0 14px rgba(0, 245, 255, 0.35);
+  }
+
+  /* Gesture Webcam Mini Box */
+  #gesture-box {
+    display: none;
+    width: 204px; border-radius: 14px; overflow: hidden;
+    background: var(--panel-strong);
+    border: 1px solid var(--primary);
+    box-shadow: var(--shadow-glow);
+  }
+  #gesture-box.active { display: block; }
+  #gesture-box .g-head {
+    padding: 5px 9px; font-size: 10px; color: var(--primary);
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    background: rgba(0, 245, 255, 0.1);
+  }
+  .g-engine-tag {
+    font-size: 9px; padding: 1px 5px; border-radius: 99px;
+    background: rgba(46, 255, 180, 0.15); color: var(--emerald);
+    border: 1px solid rgba(46, 255, 180, 0.35);
+  }
+  #gesture-video-wrap { position: relative; width: 204px; height: 136px; background: #000; }
+  #gesture-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0.78; }
+  #gesture-overlay { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+  #gesture-label {
+    padding: 6px 8px 4px; font-size: 11px; color: var(--gold); text-align: center; font-weight: 600;
+  }
+  #gesture-legend {
+    padding: 0 7px 7px; font-size: 9.5px; color: var(--muted); text-align: center; line-height: 1.45;
+  }
+  #gesture-status-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald); display: inline-block; margin-right: 4px;
+  }
+
+  /* Countdown Display */
+  #countdown {
+    position: fixed; top: 44%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+    z-index: 20; pointer-events: none;
+    font-size: clamp(64px, 12vw, 132px); font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 35px var(--gold), 0 0 80px var(--secondary);
+    opacity: 0; transition: opacity 0.2s, transform 0.25s;
+  }
+  #countdown.show { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+
+  /* Floating Bottom Cyber Dock */
+  #dock {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 15;
+    display: flex; align-items: center; gap: 6px;
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+    padding: 8px 10px; border-radius: 18px;
+    background: rgba(6, 11, 26, 0.78);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: var(--shadow-glow);
+  }
+  #dock::-webkit-scrollbar { height: 0; }
+  .dock-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+    color: var(--text); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; font-family: inherit;
+    transition: all 0.22s ease;
+  }
+  .dock-btn:hover {
+    background: rgba(0, 245, 255, 0.14);
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+  .dock-btn.active {
+    background: linear-gradient(135deg, rgba(0, 245, 255, 0.28), rgba(255, 63, 164, 0.25));
+    border-color: var(--primary);
+    box-shadow: 0 0 18px rgba(0, 245, 255, 0.3);
+    color: #fff;
+  }
+  .dock-btn.gold-active {
+    background: linear-gradient(135deg, rgba(255, 209, 102, 0.26), rgba(255, 63, 164, 0.22));
+    border-color: var(--gold);
+    color: #fff6d9;
+  }
+  .dock-sep { width: 1px; height: 24px; background: rgba(255,255,255,0.14); flex-shrink: 0; margin: 0 2px; }
+
+  /* Subtle bottom interaction hint */
+  #hint-bar {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+    z-index: 10; pointer-events: none;
+    font-size: 11px; color: rgba(190, 212, 242, 0.72);
+    text-shadow: 0 1px 8px #000;
+    white-space: nowrap;
+  }
+
+  /* Right Inspector Drawer (Node / Paper / Roadmap) */
+  #drawer {
+    position: fixed; top: 18px; right: 18px; bottom: 92px;
+    width: min(392px, calc(100vw - 36px));
+    z-index: 25;
+    display: flex; flex-direction: column;
+    border-radius: 18px;
+    background: var(--panel-strong);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.72), 0 0 24px rgba(0, 245, 255, 0.16);
+    transform: translateX(calc(100% + 28px));
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+  #drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 15px 18px 12px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    background: linear-gradient(180deg, rgba(0,245,255,0.08), transparent);
+  }
+  .drawer-kicker {
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--primary); margin-bottom: 4px;
+  }
+  .drawer-title { font-size: 17px; font-weight: 800; line-height: 1.3; color: #fff; }
+  .icon-close {
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+    border: 1px solid var(--border-soft); background: rgba(255,255,255,0.05);
+    color: var(--muted); cursor: pointer; font-size: 16px; display: grid; place-items: center;
+    transition: all 0.2s;
+  }
+  .icon-close:hover { color: #fff; border-color: var(--secondary); background: rgba(255,63,164,0.18); }
+  .drawer-tabs {
+    display: flex; gap: 4px; padding: 8px 14px 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .d-tab {
+    padding: 7px 12px; font-size: 12px; color: var(--muted); cursor: pointer;
+    border: none; background: transparent; font-family: inherit;
+    border-bottom: 2px solid transparent; transition: all 0.2s;
+  }
+  .d-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+  .drawer-body {
+    flex: 1; overflow-y: auto; padding: 15px 18px 20px;
+    user-select: text;
+  }
+  .drawer-body::-webkit-scrollbar { width: 5px; }
+  .drawer-body::-webkit-scrollbar-thumb { background: rgba(0,245,255,0.28); border-radius: 99px; }
+
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .pill {
+    font-size: 10.5px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--border-soft); background: rgba(255,255,255,0.06); color: #dce8ff;
+  }
+  .pill.gold { border-color: rgba(255,209,102,0.45); background: rgba(255,209,102,0.14); color: var(--gold); }
+  .pill.cyan { border-color: rgba(0,245,255,0.4); background: rgba(0,245,255,0.12); color: var(--primary); }
+  .pill.pink { border-color: rgba(255,63,164,0.4); background: rgba(255,63,164,0.14); color: #ff8bc8; }
+  .pill.green { border-color: rgba(46,255,180,0.4); background: rgba(46,255,180,0.12); color: var(--emerald); }
+
+  .d-sec { margin-top: 14px; }
+  .d-sec h4 {
+    font-size: 11px; letter-spacing: 0.08em; color: var(--gold);
+    margin-bottom: 7px; display: flex; align-items: center; gap: 6px;
+  }
+  .d-text { font-size: 13px; line-height: 1.65; color: #dbe8fa; }
+  .d-list { display: flex; flex-direction: column; gap: 6px; }
+  .d-item {
+    padding: 8px 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.08);
+    font-size: 12px; line-height: 1.48; color: #e2eeff;
+  }
+  .d-item.link-item {
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .d-item.link-item:hover {
+    border-color: var(--primary); background: rgba(0,245,255,0.1);
+  }
+  .master-btn {
+    width: 100%; margin-top: 14px; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid var(--emerald); background: rgba(46,255,180,0.12);
+    color: var(--emerald); font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: inherit; transition: all 0.2s;
+  }
+  .master-btn:hover { background: rgba(46,255,180,0.24); }
+  .master-btn.done {
+    border-color: var(--gold); background: linear-gradient(90deg, rgba(255,209,102,0.24), rgba(46,255,180,0.16));
+    color: var(--gold);
+  }
+  .ext-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 10px; padding: 8px 12px; border-radius: 10px;
+    border: 1px solid var(--primary); background: rgba(0,245,255,0.12);
+    color: var(--primary); font-size: 12px; text-decoration: none; font-weight: 600;
+    transition: all 0.2s;
+  }
+  .ext-link:hover { background: rgba(0,245,255,0.24); color: #fff; }
+
+  /* Roadmap cards inside drawer */
+  .stage-card {
+    padding: 12px; border-radius: 12px; margin-bottom: 10px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(0,245,255,0.04));
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .stage-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px;
+  }
+  .stage-name { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.35; }
+  .stage-time { font-size: 10px; color: var(--gold); white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
+  .stage-nodes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .stage-node-chip {
+    font-size: 11px; padding: 3px 8px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(0,245,255,0.28); background: rgba(0,245,255,0.08); color: #d8f6ff;
+    transition: all 0.18s;
+  }
+  .stage-node-chip:hover { border-color: var(--gold); color: #fff; }
+  .stage-node-chip.done { border-color: var(--gold); background: rgba(255,209,102,0.18); color: var(--gold); }
+
+  /* Welcome & Blessing Modal */
+  #letter-modal {
+    position: fixed; inset: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px;
+    background: rgba(2, 5, 14, 0.62);
+    backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  #letter-modal.open { opacity: 1; pointer-events: auto; }
+  .letter-card {
+    width: min(600px, 100%);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    padding: 26px 28px;
+    border-radius: 22px;
+    background: linear-gradient(155deg, rgba(10, 18, 42, 0.95), rgba(14, 10, 30, 0.94));
+    border: 1px solid rgba(0, 245, 255, 0.38);
+    box-shadow: 0 0 55px rgba(0, 245, 255, 0.2), 0 0 90px rgba(255, 63, 164, 0.12);
+    position: relative;
+    user-select: text;
+  }
+  .letter-card::-webkit-scrollbar { width: 5px; }
+  .letter-card::-webkit-scrollbar-thumb { background: rgba(255,209,102,0.35); border-radius: 99px; }
+  .letter-top-tag {
+    display: inline-block; font-size: 10.5px; letter-spacing: 0.14em; color: var(--gold);
+    padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(255,209,102,0.4);
+    background: rgba(255,209,102,0.1); margin-bottom: 10px;
+  }
+  .letter-title {
+    font-size: clamp(22px, 4vw, 29px); font-weight: 900; line-height: 1.25; margin-bottom: 12px;
+    background: linear-gradient(90deg, #fff, var(--gold), var(--primary));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .letter-body { font-size: 13.5px; line-height: 1.78; color: #dce7fa; }
+  .letter-body p { margin-bottom: 10px; }
+  .letter-highlight {
+    margin: 12px 0; padding: 12px 14px; border-radius: 12px;
+    background: rgba(0, 245, 255, 0.07);
+    border-left: 3px solid var(--gold);
+    font-size: 13px; color: #fff0c2;
+  }
+  .blessing-composer {
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--border-soft);
+    display: grid; gap: 8px;
+  }
+  .blessing-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cyber-input {
+    flex: 1; min-width: 170px;
+    padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(2, 6, 18, 0.72);
+    color: #fff; font-size: 13px; font-family: inherit;
+    outline: none;
+  }
+  .cyber-input:focus { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,209,102,0.28); }
+  .cyber-btn {
+    padding: 9px 16px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 700; font-family: inherit;
+    background: linear-gradient(90deg, var(--primary), var(--emerald));
+    color: #031018; transition: transform 0.18s, box-shadow 0.18s;
+  }
+  .cyber-btn:hover { transform: translateY(-1px); box-shadow: 0 0 18px rgba(0,245,255,0.45); }
+  .cyber-btn.secondary {
+    background: rgba(255,255,255,0.08); color: #fff;
+    border: 1px solid var(--border-soft);
+  }
+  .cyber-btn.secondary:hover { border-color: var(--gold); background: rgba(255,209,102,0.16); }
+  .cyber-btn.pink {
+    background: linear-gradient(90deg, var(--secondary), var(--gold)); color: #160512;
+  }
+  .source-links {
+    margin-top: 14px; display: flex; flex-wrap: wrap; gap: 7px;
+  }
+  .src-a {
+    font-size: 11px; color: var(--primary); text-decoration: none;
+    padding: 4px 9px; border-radius: 8px;
+    border: 1px solid rgba(0,245,255,0.24); background: rgba(0,245,255,0.06);
+  }
+  .src-a:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Toast notification */
+  #toast {
+    position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%) translateY(10px);
+    z-index: 50; pointer-events: none;
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(8, 16, 36, 0.92);
+    border: 1px solid var(--primary);
+    color: #fff; font-size: 12.5px;
+    box-shadow: 0 0 24px rgba(0,245,255,0.3);
+    opacity: 0; transition: opacity 0.28s, transform 0.28s;
+    max-width: calc(100vw - 32px); text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  body.drawer-open #hint-bar { opacity: 0; pointer-events: none; }
+  @media (min-width: 960px) {
+    body.drawer-open #graph-filters { left: calc((100vw - 410px) * 0.5); }
+  }
+
+  /* Hidden file input for gallery photo upload */
+  #photo-input { display: none; }
+
+  @media (max-width: 720px) {
+    #brand-hud { top: 12px; left: 12px; }
+    .brand-sub { display: none; }
+    #top-right-hud { top: 12px; right: 12px; }
+    .wish-banner { max-width: 190px; font-size: 10.5px; padding: 6px 10px; }
+    #hint-bar { display: none; }
+    #graph-filters { top: 68px; border-radius: 14px; max-width: calc(100vw - 24px); }
+    .holo-card { width: 156px; padding: 9px 10px; }
+    .letter-card { padding: 20px 18px; }
+  }
+</style>
+</head>
+<body data-theme="cyber">
+
+<canvas id="gl-canvas"></canvas>
+<canvas id="fx-canvas"></canvas>
+<div class="vignette"></div>
+
+<!-- 3D Circular Gallery Layer (Visible in Nebula Mode) -->
+<div id="gallery-layer"></div>
+
+<!-- Top-Left Brand Header -->
+<div id="brand-hud">
+  <div class="brand-chip">
+    <span class="status-dot"></span>
+    <span class="brand-title mono">XMAS.SYS // XU-RETA 一睿</span>
+  </div>
+  <div class="brand-sub mono">Robotics Chip Knowledge Galaxy · UM SKL-AMSV × Embodied AI</div>
+  <div class="progress-pill" id="progress-pill" title="点击打开机器人芯片入门路线">
+    <span class="mono" id="progress-text">图谱进度 0/30</span>
+    <div class="mini-bar"><div class="mini-bar-fill" id="progress-fill"></div></div>
+    <span>🗺️ 路线</span>
+  </div>
+</div>
+
+<!-- Top-Right Wish Banner & Optional Webcam Gesture Preview -->
+<div id="top-right-hud">
+  <div class="wish-banner" id="wish-banner">
+    <span class="wish-tag mono">● CHRISTMAS TRANSMISSION</span>
+    <span id="wish-text">致一睿：圣诞快乐、天天开心、好好学习、天天向上！✨</span>
+  </div>
+  <div id="gesture-box">
+    <div class="g-head mono">
+      <span><i id="gesture-status-dot"></i>HAND TRACKER</span>
+      <span class="g-engine-tag" id="gesture-engine">INIT</span>
+    </div>
+    <div id="gesture-video-wrap">
+      <video id="gesture-video" playsinline webkit-playsinline autoplay muted></video>
+      <canvas id="gesture-overlay"></canvas>
+    </div>
+    <div id="gesture-label">正在准备摄像头…</div>
+    <div id="gesture-legend" class="mono">✊树 · 🖐星环 · ✌️图谱 · 👌选中/烟花 · 3→2→1秀</div>
+  </div>
+</div>
+
+<!-- Graph Layer Filter Pills -->
+<div id="graph-filters">
+  <button class="filter-chip active" data-filter="all">全部节点 (30)</button>
+  <button class="filter-chip" data-filter="base">① 数理与工具</button>
+  <button class="filter-chip" data-filter="ic">② 芯片核心</button>
+  <button class="filter-chip" data-filter="paper">③ 导师论文</button>
+  <button class="filter-chip" data-filter="embodied">④ 具身机器人</button>
+  <button class="filter-chip" data-filter="starter">⭐ 本科入门必点</button>
+</div>
+
+<!-- Countdown Overlay -->
+<div id="countdown" class="mono">3</div>
+
+<!-- Hint Bar -->
+<div id="hint-bar" class="mono">拖拽旋转 3D 星河 · 滚轮缩放 · 点击图谱节点或论文星卡探索 · 双击空白放烟花</div>
+
+<!-- Bottom Floating Dock -->
+<div id="dock">
+  <button class="dock-btn active" data-mode="tree" id="btn-tree">🎄 圣诞树</button>
+  <button class="dock-btn" data-mode="nebula" id="btn-nebula">🌌 论文星环</button>
+  <button class="dock-btn" data-mode="graph" id="btn-graph">🧠 芯片图谱</button>
+  <button class="dock-btn" id="btn-fireworks">✨ 烟花祝福</button>
+  <div class="dock-sep"></div>
+  <button class="dock-btn" id="btn-gesture">📷 手势</button>
+  <button class="dock-btn" id="btn-music">🎵 音乐</button>
+  <button class="dock-btn" id="btn-theme">🎨 主题</button>
+  <button class="dock-btn" id="btn-upload" title="上传照片加入 3D 论文星环">🖼️ 加照片</button>
+  <button class="dock-btn gold-active" id="btn-letter">💌 祝福信</button>
+</div>
+
+<!-- Right Inspector Drawer -->
+<aside id="drawer">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-kicker mono" id="drawer-kicker">NODE INSPECTOR</div>
+      <div class="drawer-title" id="drawer-title">机器人芯片知识图谱</div>
+    </div>
+    <button class="icon-close" id="drawer-close" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-tabs">
+    <button class="d-tab active" data-dtab="detail">节点详情</button>
+    <button class="d-tab" data-dtab="roadmap">入门路线</button>
+    <button class="d-tab" data-dtab="papers">导师论文库</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<!-- Gift Letter & Custom Blessing Modal -->
+<div id="letter-modal">
+  <div class="letter-card">
+    <button class="icon-close" id="letter-close" style="position:absolute;top:16px;right:16px;">×</button>
+    <span class="letter-top-tag mono">CYBER CHRISTMAS GIFT · 2026.12.25</span>
+    <div class="letter-title">一睿（Xu-Reta），圣诞快乐！🎄</div>
+    <div class="letter-body">
+      <p>欢迎刚刚加入我们课题组！这份闪着赛博星光的圣诞树，是把 <strong>Galaxy Christmas Tree</strong> 的三维粒子星河、<strong>IC-Guide</strong> 的微电子自学体系、<strong>Embodied-AI-Guide</strong> 的具身智能版图，以及导师 <strong>Wei-Han Yu（于維翰教授）</strong> 在 ISSCC / JSSC / TCAS-II 上发表的 AI 芯片代表作融在一起的小礼物。</p>
+      <div class="letter-highlight">
+        祝你：<strong>圣诞快乐、天天开心、好好学习、天天向上！</strong><br>
+        愿你在机器人芯片的浩瀚宇宙里，既能仰望具身智能的星空，也能亲手流片出自己的第一颗闪亮芯片 ✨
+      </div>
+      <p style="font-size:12.5px;color:#b8cceb;">
+        <strong>怎么玩：</strong><br>
+        • <strong>🎄 圣诞树</strong>：30,000+ WebGL2 赛博粒子 + 12 寸晶圆底座 + 硅片挂饰 + 璀璨星顶<br>
+        • <strong>🌌 论文星环</strong>：炸裂成星云，绕着你旋转展示 Wei-Han Yu 导师 10 篇 AI 芯片代表作（还能点「加照片」把课题组合照放进去！）<br>
+        • <strong>🧠 芯片图谱</strong>：一键变形为 3D 交互知识图谱，点击任意节点看先修依赖、推荐课程与学习打卡<br>
+        • <strong>✨ 烟花祝福</strong>：3-2-1 倒计时后把祝福化成满天粒子文字烟花<br>
+        • <strong>📷 手势控制</strong>：可选开启摄像头（✊圣诞树 / 🖐星环 / ✌️图谱 / 👌烟花）
+      </p>
+    </div>
+
+    <div class="blessing-composer">
+      <div style="font-size:11.5px;color:var(--gold);" class="mono">✦ 自定义粒子烟花祝福语 & 顶部弹幕</div>
+      <div class="blessing-row">
+        <input class="cyber-input" id="custom-firework-input" maxlength="10" value="一睿 圣诞快乐" placeholder="输入烟花文字 (如: 好好学习)" />
+        <button class="cyber-btn pink" id="launch-custom-btn">发射文字烟花</button>
+      </div>
+      <div class="blessing-row">
+        <input class="cyber-input" id="custom-wish-input" maxlength="60" placeholder="更新右上角圣诞寄语…" value="致一睿：圣诞快乐、天天开心、好好学习、天天向上！✨" />
+        <button class="cyber-btn secondary" id="save-wish-btn">保存寄语</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+      <button class="cyber-btn" id="enter-tree-btn">进入赛博圣诞树 →</button>
+      <button class="cyber-btn secondary" id="enter-graph-btn">直达芯片知识图谱 🧠</button>
+      <button class="cyber-btn secondary" id="enter-roadmap-btn">查看本科入门路线 🗺️</button>
+    </div>
+
+    <div class="source-links">
+      <a class="src-a" href="https://github.com/zwxll/galaxy-christmas-tree" target="_blank" rel="noopener">↗ zwxll/galaxy-christmas-tree</a>
+      <a class="src-a" href="https://github.com/Crys-Chen/ic-guide" target="_blank" rel="noopener">↗ Crys-Chen/ic-guide</a>
+      <a class="src-a" href="https://github.com/TianxingChen/Embodied-AI-Guide" target="_blank" rel="noopener">↗ Embodied-AI-Guide</a>
+      <a class="src-a" href="https://scholar.google.com/citations?hl=zh-CN&user=weQyRO4AAAAJ&view_op=list_works&sortby=pubdate" target="_blank" rel="noopener">↗ Wei-Han Yu · Google Scholar</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<input type="file" id="photo-input" accept="image/*" multiple />
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     1. THEMES (inspired by zwxll/galaxy-christmas-tree)
+     ===================================================================== */
+  const THEMES = [
+    {
+      id: 'cyber', name: '赛博霓虹',
+      c1: [0.00, 0.96, 1.00], // cyan
+      c2: [1.00, 0.25, 0.64], // magenta
+      c3: [1.00, 0.82, 0.40], // gold
+      c4: [0.18, 1.00, 0.71], // emerald
+      bg: '#03050d', star: '#ffd166'
+    },
+    {
+      id: 'aurora', name: '冰川极光',
+      c1: [0.37, 0.95, 1.00],
+      c2: [0.48, 0.55, 1.00],
+      c3: [0.90, 0.97, 1.00],
+      c4: [0.22, 0.98, 0.72],
+      bg: '#020814', star: '#e6f7ff'
+    },
+    {
+      id: 'rosegold', name: '玫瑰星金',
+      c1: [1.00, 0.72, 0.66],
+      c2: [1.00, 0.42, 0.62],
+      c3: [1.00, 0.88, 0.60],
+      c4: [0.96, 0.78, 1.00],
+      bg: '#0d050c', star: '#ffe099'
+    },
+    {
+      id: 'emerald', name: '经典绿金',
+      c1: [0.15, 0.88, 0.52],
+      c2: [1.00, 0.30, 0.42],
+      c3: [1.00, 0.83, 0.36],
+      c4: [0.49, 0.98, 0.78],
+      bg: '#020a07', star: '#ffd45e'
+    }
+  ];
+  let themeIdx = 0;
+
+  /* =====================================================================
+     2. CURATED DATA: Wei-Han Yu Papers + Robotics Chip Knowledge Graph
+     ===================================================================== */
+  const SCHOLAR_URL = 'https://scholar.google.com/citations?hl=zh-CN&user=weQyRO4AAAAJ&view_op=list_works&sortby=pubdate';
+
+  const LAYER_META = {
+    base:     { label: '① 数理与工程底座', color: '#38bdf8', rgb: [0.22, 0.74, 0.97], pill: 'cyan' },
+    ic:       { label: '② IC 核心技术栈',  color: '#2effb4', rgb: [0.18, 1.00, 0.71], pill: 'green' },
+    paper:    { label: '③ 导师 AI 芯片论文', color: '#ff5cb8', rgb: [1.00, 0.36, 0.72], pill: 'pink' },
+    embodied: { label: '④ 具身智能与机器人', color: '#ffd166', rgb: [1.00, 0.82, 0.40], pill: 'gold' }
+  };
+
+  // 30 interconnected nodes spanning ic-guide, Wei-Han Yu papers, and Embodied-AI-Guide
+  const NODES = [
+    // --- Layer 0: Base (y around -5.2) ---
+    {
+      id: 'math', short: '数学底座', title: '数学与信号基础', layer: 'base', starter: true,
+      pos: [-6.4, -5.0, 2.2], source: 'ic-guide · 数学板块',
+      summary: '微积分、线性代数、概率统计、信号与系统、凸优化——既是电路分析的语言，也是控制论与神经网络的根基。',
+      why: '芯片里跑的卷积/Attention 是矩阵乘，机器人平衡控制是状态空间与最优化，模拟电路噪声分析靠概率与谱密度。',
+      courses: ['MIT 18.06 线性代数 (Gilbert Strang)', '奥本海姆《信号与系统》', 'Stephen Boyd《Convex Optimization》', '《概率论与数理统计》'],
+      tags: ['必学地基', '矩阵与谱分析', '优化理论']
+    },
+    {
+      id: 'phys', short: '物理器件', title: '物理与半导体器件', layer: 'base', starter: true,
+      pos: [-2.2, -5.1, -3.4], source: 'ic-guide · 物理 / 器件工艺',
+      summary: '大学物理、电磁场、半导体物理与器件（MOSFET/FinFET/GAA、SRAM 与新型非易失存储器 RRAM/FeFET）。',
+      why: '想明白为什么 28nm CMOS 能做到 nW 级待机漏电、为什么 5T/8T-SRAM 能存内计算，就必须懂晶体管的物理边界。',
+      courses: ['刘恩科《半导体物理学》', '胡正明《Modern Semiconductor Devices for ICs》', '陈星弼 / Neamen《半导体物理与器件》'],
+      tags: ['物理直觉', 'CMOS', '器件边界']
+    },
+    {
+      id: 'prog', short: '编程与AI', title: '编程、数据结构与 PyTorch', layer: 'base', starter: true,
+      pos: [2.6, -5.0, 3.0], source: 'ic-guide · 算法编程',
+      summary: 'Python、C/C++、Linux、Git、数据结构与 PyTorch——软硬件协同设计的共同语言。',
+      why: '做机器人芯片不能只画版图：你需要用 PyTorch 训练/量化模型、用 C++ 写仿真与部署、用 Python 自动化验证芯片指标。',
+      courses: ['CS61A / CS61B 程序设计与数据结构', 'CS231n 深度学习与计算机视觉', '《Hands-On ML / PyTorch 实战》', 'MIT Missing Semester (Linux/Git)'],
+      tags: ['必学地基', '算法建模', '量化仿真']
+    },
+    {
+      id: 'eda', short: 'EDA工具', title: 'IC 设计工具链 (EDA)', layer: 'base', starter: true,
+      pos: [6.4, -5.0, -2.0], source: 'ic-guide · 工程工具',
+      summary: 'Cadence Virtuoso（模拟原理图/版图）、Verilog/SystemVerilog、Vivado（FPGA）、SPICE 与 MATLAB/Simulink。',
+      why: '本科进组最快的产出方式就是把一个工具练熟：数字方向先写 Verilog 上 FPGA，模拟方向先跑 Virtuoso 仿真小电路。',
+      courses: ['HDLBits (Verilog 在线刷题神器)', 'Cadence Virtuoso 入门与版图寄生控制', 'Xilinx Vivado FPGA 开发流程', 'MATLAB/Simulink 控制与建模'],
+      tags: ['上手快', 'Verilog', 'Virtuoso']
+    },
+
+    // --- Layer 1: IC Core (y around -1.6 to -2.2) ---
+    {
+      id: 'analog', short: '模拟混合IC', title: '模拟与混合信号 IC', layer: 'ic', starter: true,
+      pos: [-7.2, -1.7, -1.2], source: 'ic-guide · 方向3 模拟与混合信号',
+      summary: '运放、带隙基准、ADC/DAC、PLL、PMIC 等——连接真实物理世界与数字算力世界的桥梁。',
+      why: '导师 Wei-Han Yu 的核心强项之一！机器人传感器信号极其微弱，模拟前端 (AFE) 与混合域计算直接决定整机功耗下限。',
+      courses: ['拉扎维 (Razavi)《模拟CMOS集成电路设计》', 'Gray《Analysis and Design of Analog ICs》', '数据转换器 (ADC/DAC) 专题'],
+      tags: ['SKL-AMSV王牌', '低功耗AFE', 'ADC/DAC']
+    },
+    {
+      id: 'digital', short: '数字VLSI', title: '数字 IC 与 VLSI 设计', layer: 'ic', starter: true,
+      pos: [-3.4, -1.8, 4.4], source: 'ic-guide · 电路(数字) / 存储',
+      summary: '数字逻辑、RTL 设计、逻辑综合、静态时序分析 (STA)、流水线、以及 5T/6T/8T-SRAM 存储电路设计。',
+      why: '无论是 28nm CNN 加速器还是 KWS 语音芯片，底层都离不开高能效 SRAM 阵列和低延迟数字控制通路。',
+      courses: ['Harris & Harris《Digital Design and Computer Architecture》', 'Rabaey《Digital Integrated Circuits》', '康华光 / 阎石《数字电子技术基础》'],
+      tags: ['必学核心', 'RTL', 'SRAM']
+    },
+    {
+      id: 'cim', short: '存算一体CIM', title: '存算一体与近存计算 (CIM)', layer: 'ic', starter: true,
+      pos: [0.4, -1.4, -5.0], source: 'ic-guide · 方向6 存算一体与近存计算',
+      summary: '打破冯·诺依曼“内存墙”，让乘累加 (MAC) 直接在 SRAM / RRAM / DRAM 阵列内部或附近完成。',
+      why: 'AI 芯片 80% 以上能耗耗在数据搬运！导师团队的 FLEX-CIM 和 AFP-CIM 正是用存算一体实现 181.6 TOPS/W 极致能效。',
+      courses: ['《半导体存储器原理与设计》', 'AI 硬件加速器与 CIM 综述 (ISSCC/JSSC Tutorial)', '混合信号 ADC 与灵敏放大器辅助'],
+      tags: ['课题组核心', '打破内存墙', 'MAC阵列']
+    },
+    {
+      id: 'neuro', short: '类脑与SNN', title: '类脑芯片与事件驱动计算', layer: 'ic',
+      pos: [-5.6, -1.2, -5.2], source: 'ic-guide · 方向5 类脑芯片',
+      summary: '模仿生物大脑的稀疏激活与事件驱动 (Event-Driven) 机制，用脉冲神经网络 (SNN) 或异步电路大幅降低能耗。',
+      why: '机器人“电子皮肤”和分布式微传感节点大多数时间是安静的，事件驱动架构让 94.8nW 无电池持续监听成为可能。',
+      courses: ['《脉冲神经网络 (SNN) 原理与替代梯度》', '神经形态计算与稀疏架构讲座', '异步电路设计基础'],
+      tags: ['事件驱动', '稀疏计算', '超低功耗']
+    },
+    {
+      id: 'fpga', short: 'FPGA可重构', title: '可重构计算与 FPGA', layer: 'ic', starter: true,
+      pos: [4.2, -1.7, 2.0], source: 'ic-guide · 方向10 可重构计算与FPGA',
+      summary: '利用可编程逻辑快速实现硬件加速器原型、流式数据通路与稀疏 Transformer/CNN 验证。',
+      why: '本科生发第一篇顶会/期刊最友好的跳板！导师早期多篇 TCAS-II 视觉与 Transformer 加速器正是从 FPGA 起步验证。',
+      courses: ['Xilinx HLS / SystemVerilog 实战', '《Parallel Programming for FPGAs》', 'Vivado 时序收敛与片上 BRAM 优化'],
+      tags: ['本科生友好', '快速流片前验证', 'Dataflow']
+    },
+    {
+      id: 'arch', short: '体系结构', title: '处理器架构与编译量化', layer: 'ic', starter: true,
+      pos: [7.2, -1.6, 0.2], source: 'ic-guide · 方向9 处理器架构与编译',
+      summary: 'CPU/GPU/NPU 体系结构、数据流调度 (WS/OS/MS)、稀疏性处理与算法-硬件协同量化蒸馏。',
+      why: '决定算力能不能真正“喂饱”芯片！理解 Memory-Stationary 数据流和剪枝量化，就能连接上层大模型与底层硅片。',
+      courses: ['MIT 6.5940 TinyML & Efficient Deep Learning', '斯坦福 CS217 Hardware Accelerators for ML', 'Hennessy & Patterson《计算机体系结构》'],
+      tags: ['软硬协同', 'Dataflow', 'TinyML']
+    },
+    {
+      id: 'mems', short: 'MEMS传感', title: 'MEMS 与微纳传感器', layer: 'ic',
+      pos: [-8.0, -2.0, 2.8], source: 'ic-guide · 方向14 MEMS与微纳传感器',
+      summary: 'IMU 惯导、MEMS 麦克风阵列、压力/应力触觉传感器等物理世界的“五官”。',
+      why: '机器人芯片是“感-算-控”闭环，传感器接口和阵列可扩展性决定机器人能不能听清、摸准、站稳。',
+      courses: ['《微机电系统 (MEMS) 基础》', '传感器接口与信号调理电路', '麦克风阵列波束成形与声源定位'],
+      tags: ['机器五官', '声学阵列', '触觉前端']
+    },
+    {
+      id: 'bci', short: '脑机接口', title: '生物电子与脑机接口 (BCI)', layer: 'ic',
+      pos: [-4.6, -1.9, -2.2], source: 'ic-guide · 方向13 生物电子与脑机接口',
+      summary: '高密度微电极阵列、低噪声神经信号放大器与片上压缩数字化电路。',
+      why: '神经机器人与脑控外骨骼的核心芯片。导师与斯坦福合作期间的 1024 通道压缩神经记录 IC 就是这一领域的典范。',
+      courses: ['《生物医学电子学》', '低噪声放大器 (LNA) 设计', '片上信号压缩与 spike 检测'],
+      tags: ['前沿交叉', '高密度阵列', '神经机器人']
+    },
+    {
+      id: 'rf', short: '射频与供能', title: '射频通信与能量采集', layer: 'ic',
+      pos: [1.4, -2.1, -1.6], source: 'ic-guide · 方向4 射频与毫米波IC',
+      summary: 'BLE 超低功耗蓝牙、能量采集 (Energy Harvesting)、电源管理与无线供能芯片。',
+      why: 'Wei-Han Yu 教授的另一个传统强项！让微型机器人集群与分布式电子皮肤摆脱线缆和电池束缚。',
+      courses: ['拉扎维《RF Microelectronics》', 'BLE/IoT 低功耗无线收发机架构', '能量采集与 MPPT 电源管理'],
+      tags: ['无电池系统', 'BLE', 'SKL-AMSV王牌']
+    },
+    {
+      id: 'pkg', short: '封装与功率', title: '先进封装与电机功率驱动', layer: 'ic',
+      pos: [6.0, -2.0, -4.4], source: 'ic-guide · 方向11/16 功率与Chiplet',
+      summary: 'Chiplet 异构集成、2.5D/3D 封装以及 SiC/GaN 高效率机器人关节电机驱动。',
+      why: '具身智能既需要大算力芯粒互联，也需要给几十个关节电机做高效率、低发热的功率驱动与热管理。',
+      courses: ['《电力电子技术》与 FOC 电机驱动', '2.5D/3D 先进封装与 UCIe 概览', 'PCB 高速信号完整性与电源完整性'],
+      tags: ['关节驱动', 'Chiplet', '系统落地']
+    },
+
+    // --- Layer 2: Mentor Wei-Han Yu Real Papers (y around 1.8) ---
+    {
+      id: 'p_flex', short: 'FLEX-CIM', title: 'FLEX-CIM (IEEE JSSC 2024)', layer: 'paper', isPaper: true,
+      pos: [-1.4, 1.8, -4.6], venue: 'IEEE JSSC 2024', metric: '181.6 TOPS/W · 1 GHz',
+      source: 'Wei-Han Yu et al. · Vol.59 No.9',
+      summary: 'FLEX-CIM: A Flexible Kernel Size 1-GHz 181.6-TOPS/W 25.63-TOPS/mm² Analog Compute-in-Memory Macro。针对小卷积核导致的存算阵列利用率低痛点，提出灵活核尺寸高速模拟 CIM 宏。',
+      why: '给机器人视觉 CNN 提供超高算力密度 (25.63 TOPS/mm²) 与 1GHz 实时响应，同时保持惊人能效。',
+      courses: ['精读关注：模拟 CIM 的非线性误差控制', '理解为什么小卷积核会导致阵列空置', '对比数字 vs 模拟 CIM 能效边界'],
+      tags: ['1GHz', '181.6 TOPS/W', 'Analog CIM'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_afp', short: 'AFP-CIM', title: 'AFP-CIM (IEEE JSSC 2026)', layer: 'paper', isPaper: true,
+      pos: [1.6, 2.3, -3.2], venue: 'IEEE JSSC 2026', metric: '22.7 TOPS/W · 28nm FP',
+      source: 'Yi Zhan, Wei-Han Yu et al. · Vol.61 No.6',
+      summary: 'AFP-CIM: All-Inclusive Floating-Point With Segmented Compute-in-Memory Macro。28nm CMOS 分段式 8T-SRAM 浮点存算一体，支持 AFP4/6/8/16 与 Parallel-EM 并行指数尾数累加。',
+      why: '具身智能大模型 (VLA/Transformer) 对浮点精度更敏感！AFP-CIM 让端侧机器人直接用 CIM 跑多精度浮点推理。',
+      courses: ['精读关注：Segmented Read-Wordline (SRWL)', 'Bit-Wise Accumulation First (BWAF)', '异构数据流减少片外访存 (EMA)'],
+      tags: ['28nm', 'Floating-Point', '0.9 TFLOPS/mm²'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_kws', short: 'KWS 语音芯片', title: 'Hybrid-Domain KWS (ISSCC 2024)', layer: 'paper', isPaper: true,
+      pos: [-5.2, 1.7, 1.2], venue: 'ISSCC 2024 / JSSC', metric: '1.73 nJ · 2ms · 1.8% FAR',
+      source: 'Fei Tan, Wei-Han Yu et al. · Paper 17.9',
+      summary: '28nm 关键词唤醒与声纹验证芯片，提出迁移计算声纹验证、混合域 (Hybrid-IF-Domain) 计算及可扩展 5T-SRAM，仅 1.73 nJ/决策、2ms 超低延迟。',
+      why: '机器人与人交互的“常开小耳朵”！让你直观体会什么是把算法特征提取、混合信号前端和 5T-SRAM 合二为一。',
+      courses: ['精读关注：Transfer-Computing 压缩参数', 'Hybrid-Domain 权衡精度与功耗', '5T-SRAM 控漏电技巧'],
+      tags: ['28nm', '2ms延迟', '人机语音交互'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_cnn', short: 'MS-CNN 加速器', title: 'Memory-Stationary CNN (JSSC 2025)', layer: 'paper', isPaper: true,
+      pos: [3.2, 1.5, 2.4], venue: 'IEEE JSSC 2025', metric: '8.17 TOPS/W · 800 MHz',
+      source: 'Jixuan Li, Wei-Han Yu et al. · Vol.60 No.8',
+      summary: '28nm 内存利用率感知 CNN 加速器，提出 Memory-Stationary (MS) 数据流与 LCARD 逐层非对称残差蒸馏量化，大幅减少特征图访存。',
+      why: '教科书级的软硬协同范例！从数据流调度和量化算法一起下手，帮机器人边缘视觉省电、提速、省面积。',
+      courses: ['精读关注：为什么片上内存利用率 OCMU 至关重要', 'LCARD 如何砍掉昂贵的残差支路', '28nm 实测指标解读方法'],
+      tags: ['28nm', 'Memory-Stationary', '0.63 TOPS/mm²'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_mic', short: '5.2μW 麦克风', title: 'Speaker-Tracking Mic Array (JSSC 2026)', layer: 'paper', isPaper: true,
+      pos: [-6.4, 2.1, 3.0], venue: 'IEEE JSSC 2026', metric: '5.2 μW · 2–8ch',
+      source: 'Shuliang Pan, Wei-Han Yu et al. · Vol.61 No.6',
+      summary: '5.2 µW、2-to-8 通道可扩展说话人追踪麦克风阵列，创新地采用 CNN 定义模拟前端 (CNN-Defined AFE)。',
+      why: '把 AI 推到传感器最前沿！让机器人在嘈杂环境中用微瓦级功耗实时听声辨位、锁定指令来源。',
+      courses: ['精读关注：CNN-Defined Analog Front-End', '多通道可扩展阵列架构', '声学 DOA 追踪与前端联合设计'],
+      tags: ['5.2μW', 'CNN-AFE', '听声辨位'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_bf', short: '94.8nW 无电池', title: 'Battery-Free Intelligent SoC (ISSCC 25 / JSSC 26)', layer: 'paper', isPaper: true,
+      pos: [-2.6, 2.5, -1.6], venue: 'ISSCC 2025 / JSSC 2026', metric: '94.8 nW · 无电池',
+      source: 'H.-C. Zhang, Wei-Han Yu et al. · Vol.61 No.8',
+      summary: '94.8 nW 无电池智能硅片平台，面向分布式多模态边缘感知，融合自适应与事件驱动计算。',
+      why: '把功耗压到“纳瓦级”的极致想象力！未来机器人全身成百上千个触觉/温度/振动微节点，就需要这样的无电池智慧皮肤。',
+      courses: ['精读关注：能量采集与自适应事件驱动', '多模态低功耗协同唤醒', '分布式边缘感知节点系统设计'],
+      tags: ['94.8nW', 'Battery-Free', '事件驱动'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_trf_sp', short: '稀疏Transformer', title: 'Sparse Transformer FPGA (2024)', layer: 'paper', isPaper: true,
+      pos: [5.4, 2.0, -0.4], venue: 'IEEE FPGA/CAS 2024', metric: '非结构化稀疏并行',
+      source: 'Wei-Han Yu et al. · 2024',
+      summary: 'An FPGA-Based Transformer Accelerator With Parallel Unstructured Sparsity Handling for Question-Answering Applications。',
+      why: '把机器人“大脑”常用的 Transformer/Attention 搬上边缘硬件的关键一招——跳过无用的零权重计算，释放真实加速比！',
+      courses: ['精读关注：非结构化稀疏索引开销怎么消除', 'Attention 算子的片上缓冲调度', '对比密集与稀疏硬件吞吐'],
+      tags: ['Transformer', 'Sparsity', 'FPGA'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_trf_ob', short: 'OBS-ViT FPGA', title: 'Output-Block-Stationary Transformer (TCAS-II)', layer: 'paper', isPaper: true,
+      pos: [4.2, 1.4, -2.8], venue: 'IEEE TCAS-II 2022/23', metric: 'OBS 数据流 · ViT',
+      source: 'Wei-Han Yu et al. · TCAS-II',
+      summary: 'An FPGA-Based Transformer Accelerator Using Output Block Stationary Dataflow for Object Recognition Applications。',
+      why: '清晰易懂的入门神文！展示怎么为视觉 Transformer 设计输出块驻留数据流，非常适合本科生学写第一篇架构论文。',
+      courses: ['精读关注：ViT 矩阵分块与复用策略', 'TCAS-II 短篇论文的清晰写作结构'],
+      tags: ['TCAS-II', 'Vision Transformer', '本科必读'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_cnn_fpga', short: '可重构CNN FPGA', title: 'Reconfigurable CNN FPGA (TCAS-II 2021)', layer: 'paper', isPaper: true,
+      pos: [6.2, 1.3, 2.8], venue: 'IEEE TCAS-II 2021', metric: '可重构端侧视觉',
+      source: 'Wei-Han Yu et al. · TCAS-II',
+      summary: 'An FPGA-based energy-efficient reconfigurable convolutional neural network accelerator for object recognition applications。',
+      why: '一睿可以按时间线从这篇读起 → 2023 OBS Transformer → 2024 稀疏 Transformer → 2025/26 28nm 流片！',
+      courses: ['精读关注：可重构 PE 阵列基本设计', 'FPGA 资源 (DSP/BRAM/LUT) 权衡'],
+      tags: ['入门第一篇', 'Reconfigurable', 'CNN'],
+      url: SCHOLAR_URL
+    },
+    {
+      id: 'p_bci', short: '1024ch 脑机IC', title: '1024-Ch Neural Recording IC (ISSCC/JSSC)', layer: 'paper', isPaper: true,
+      pos: [-4.6, 2.2, -4.0], venue: 'ISSCC / IEEE JSSC', metric: '268 nW/Pixel · 1024ch',
+      source: 'Wei-Han Yu et al. · Stanford/UM',
+      summary: '1024 通道、36×36 μm/通道高密度压缩数字化神经记录芯片，通过 wired-OR 方案在模数转换瞬间丢弃冗余基线，保留关键脉冲。',
+      why: '打通生物神经与机器人芯片的“神级接口”！也是理解片上稀疏压缩与超低功耗混合信号设计的绝佳范本。',
+      courses: ['精读关注：Wired-OR 原位压缩思路', '极小像素面积约束下的版图智慧'],
+      tags: ['1024通道', '268nW/px', '脑机接口'],
+      url: SCHOLAR_URL
+    },
+
+    // --- Layer 3: Embodied AI & Robotics (y around 5.0 - 5.6) ---
+    {
+      id: 'emb_ctrl', short: '控制与动力学', title: '控制理论与机器人学', layer: 'embodied', starter: true,
+      pos: [3.2, 4.9, -2.0], source: 'Embodied-AI-Guide · 控制篇',
+      summary: '经典 PID、现代控制 (状态空间/LQR/MPC)、刚体运动学/动力学 (FK/IK)、SLAM 与人形全身控制 (WBC)。',
+      why: '芯片要算的不只是图像，还要在毫秒级内算出精准关节力矩，保证机器人稳稳走、不摔倒。',
+      courses: ['Kevin Lynch《Modern Robotics》公开课', 'DR_CAN 控制理论精讲 (B站)', '台大/MIT 机器人学与 MPC 专题'],
+      tags: ['PID/MPC', '运动学', '高频闭环']
+    },
+    {
+      id: 'emb_emb', short: '嵌入式执行', title: '嵌入式系统与实时链路', layer: 'embodied', starter: true,
+      pos: [5.4, 5.1, 1.8], source: 'Embodied-AI-Guide · 硬件篇 5.1-5.3',
+      summary: 'STM32 单片机、FOC 电机驱动、CAN/EtherCAT 总线、嵌入式 Linux 与 ROS 2 实时中间件。',
+      why: '把你的 FPGA/ASIC 真正插到机械臂或机器狗身上的“最后一公里”，理解延迟、抖动与真实硬件接口！',
+      courses: ['江协/野火 STM32 入门实战', '鱼香ROS2 机器人操作系统入门', 'SolidWorks 导出 URDF 衔接仿真'],
+      tags: ['STM32', 'ROS 2', '真机闭环']
+    },
+    {
+      id: 'emb_sens', short: '多模态与触觉', title: '机器人感知与视触觉', layer: 'embodied',
+      pos: [-4.6, 5.0, 2.2], source: 'Embodied-AI-Guide · 硬件篇 5.4-5.5',
+      summary: 'RGB-D 深度相机、点云处理、六维力觉、声学定位、以及视触觉传感器/电子皮肤算法。',
+      why: '与导师的 5.2μW 麦克风阵列和 94.8nW 无电池多模态节点无缝衔接！未来传感器里就会长出 AI 芯片（感算一体）。',
+      courses: ['《视觉SLAM十四讲》(高翔)', 'Open3D 点云处理与手眼标定', '视触觉 (GelSight) 与电子皮肤综述'],
+      tags: ['感算一体', '视触觉', '点云']
+    },
+    {
+      id: 'emb_sim', short: '仿真与LIBERO', title: '仿真器与评测基建', layer: 'embodied', starter: true,
+      pos: [-0.8, 4.9, 3.6], source: 'Embodied-AI-Guide · 基础设施篇',
+      summary: 'NVIDIA Isaac Sim / Isaac Lab、MuJoCo、SAPIEN (RoboTwin/ManiSkill) 以及 LIBERO / CALVIN / Meta-World 基准。',
+      why: '不用怕弄坏昂贵真机！我们课题组实验（比如 LIBERO 基准与多模态对齐）也依赖这些仿真器做可复现验证。',
+      courses: ['MuJoCo / Isaac Lab 官方快速入门', 'RoboTwin 端到端采数与策略评测教程', 'LIBERO 机器人操作 Benchmark 实战'],
+      tags: ['MuJoCo', 'Isaac Sim', 'LIBERO']
+    },
+    {
+      id: 'emb_learn', short: '机器人学习', title: 'Robot Learning (IL / RL)', layer: 'embodied',
+      pos: [-2.2, 5.3, -1.6], source: 'Embodied-AI-Guide · 算法篇 3.3',
+      summary: '模仿学习 (ACT / Diffusion Policy)、强化学习 (PPO/SAC/Sim-to-Real) 与端到端灵巧操作。',
+      why: '搞懂机器人策略网络的计算特征（高频扩散去噪、MLP 策略、轻量化小脑网络），才能为它定制专属低延迟芯片！',
+      courses: ['Berkeley CS285 深度强化学习', 'ACT & Diffusion Policy 论文与复现', 'Sim-to-Real 域随机化实战'],
+      tags: ['IL/RL', 'Diffusion Policy', '小脑控制']
+    },
+    {
+      id: 'emb_vla', short: 'VLA 与大小脑', title: 'VLA 大模型与大小脑协同', layer: 'embodied',
+      pos: [0.6, 5.9, -0.2], source: 'Embodied-AI-Guide · 算法篇 3.5 + 前沿',
+      summary: 'Vision-Language-Action 一体化大模型、语义大脑 + 高频敏捷小脑协同架构、端侧部署与芯片加速。',
+      why: '机器人芯片的终极圣杯！大脑负责慢速推理 (VLM/LLM，需 AFP-CIM/稀疏 Transformer)，小脑负责毫秒级闭环控制，一睿加油冲顶！',
+      courses: ['RT-2 / OpenVLA / π0 等 VLA 代表作精读', '端侧量化与 TensorRT / FPGA / CIM 部署', '跨大脑(Brain-Agnostic)小脑对齐前沿'],
+      tags: ['终极圣杯', 'VLA', '端侧AI芯片']
+    }
+  ];
+
+  // Directed edges: [from, to, kind]
+  const EDGES = [
+    // Base -> IC Core
+    ['math', 'analog', 'req'], ['math', 'digital', 'req'], ['math', 'mems', 'req'], ['math', 'emb_ctrl', 'req'],
+    ['phys', 'analog', 'req'], ['phys', 'cim', 'req'], ['phys', 'mems', 'req'], ['phys', 'rf', 'req'], ['phys', 'bci', 'req'],
+    ['prog', 'arch', 'req'], ['prog', 'fpga', 'req'], ['prog', 'emb_sim', 'req'], ['prog', 'emb_learn', 'req'],
+    ['eda', 'analog', 'req'], ['eda', 'digital', 'req'], ['eda', 'fpga', 'req'], ['eda', 'pkg', 'req'],
+
+    // IC Core internal
+    ['digital', 'cim', 'req'], ['digital', 'arch', 'req'], ['digital', 'fpga', 'req'],
+    ['analog', 'cim', 'req'], ['analog', 'bci', 'req'], ['analog', 'mems', 'req'], ['analog', 'rf', 'req'],
+    ['bci', 'neuro', 'link'], ['cim', 'neuro', 'link'],
+
+    // IC Core -> Mentor Papers
+    ['analog', 'p_mic', 'paper'], ['mems', 'p_mic', 'paper'],
+    ['analog', 'p_kws', 'paper'], ['digital', 'p_kws', 'paper'],
+    ['cim', 'p_flex', 'paper'], ['analog', 'p_flex', 'paper'],
+    ['cim', 'p_afp', 'paper'], ['arch', 'p_afp', 'paper'],
+    ['digital', 'p_cnn', 'paper'], ['arch', 'p_cnn', 'paper'],
+    ['neuro', 'p_bf', 'paper'], ['rf', 'p_bf', 'paper'], ['analog', 'p_bf', 'paper'],
+    ['fpga', 'p_cnn_fpga', 'paper'], ['fpga', 'p_trf_ob', 'paper'], ['arch', 'p_trf_sp', 'paper'], ['fpga', 'p_trf_sp', 'paper'],
+    ['bci', 'p_bci', 'paper'], ['analog', 'p_bci', 'paper'],
+
+    // Paper evolution chains
+    ['p_cnn_fpga', 'p_trf_ob', 'evo'], ['p_trf_ob', 'p_trf_sp', 'evo'],
+    ['p_flex', 'p_afp', 'evo'], ['p_cnn_fpga', 'p_cnn', 'evo'],
+
+    // Mentor Papers -> Embodied AI
+    ['p_mic', 'emb_sens', 'emb'], ['p_kws', 'emb_sens', 'emb'], ['p_bf', 'emb_sens', 'emb'],
+    ['p_bci', 'emb_learn', 'emb'],
+    ['p_cnn', 'emb_sens', 'emb'],
+    ['p_flex', 'emb_learn', 'emb'],
+    ['p_afp', 'emb_vla', 'emb'], ['p_trf_sp', 'emb_vla', 'emb'], ['p_trf_ob', 'emb_vla', 'emb'],
+
+    // IC -> Embodied direct
+    ['pkg', 'emb_emb', 'emb'], ['fpga', 'emb_emb', 'emb'], ['mems', 'emb_sens', 'emb'],
+
+    // Embodied progression
+    ['emb_emb', 'emb_ctrl', 'emb'], ['emb_sens', 'emb_learn', 'emb'],
+    ['emb_sim', 'emb_learn', 'emb'], ['emb_ctrl', 'emb_learn', 'emb'],
+    ['emb_learn', 'emb_vla', 'emb'], ['emb_sens', 'emb_vla', 'emb']
+  ];
+
+  const ROADMAP_STAGES = [
+    {
+      name: '阶段 1 · 夯实底座 & 点亮第一颗灯',
+      time: '前 1–2 个月',
+      desc: '别焦虑！先补齐线代、Verilog/Virtuoso、Python/PyTorch，同时用 MuJoCo/ROS2 感受一下“机器人是怎么动起来的”。',
+      nodes: ['math', 'phys', 'prog', 'eda', 'emb_emb']
+    },
+    {
+      name: '阶段 2 · IC 双翼起飞 (数字/模拟 + FPGA)',
+      time: '第 3–5 个月',
+      desc: '按兴趣二选一主攻：偏电路物理走模拟混合信号 + 传感器前端；偏算法架构走数字 VLSI + FPGA + 体系结构。',
+      nodes: ['analog', 'digital', 'fpga', 'arch', 'mems', 'cim']
+    },
+    {
+      name: '阶段 3 · 精读导师 Wei-Han Yu 论文家族',
+      time: '第 6–9 个月',
+      desc: '推荐按「FPGA CNN → OBS Transformer → 稀疏 Transformer → MS-CNN → FLEX-CIM / AFP-CIM」顺序精读，顺便看看 KWS 与 94.8nW！',
+      nodes: ['p_cnn_fpga', 'p_trf_ob', 'p_trf_sp', 'p_cnn', 'p_kws', 'p_flex', 'p_afp', 'p_mic', 'p_bf', 'p_bci']
+    },
+    {
+      name: '阶段 4 · 具身智能闭环 & 打造专属机器人芯片',
+      time: '第 10–12+ 个月',
+      desc: '打通仿真 (LIBERO/Isaac) → 策略学习 (IL/RL) → 端侧芯片映射 (VLA / 大小脑协同)，冲击人生第一篇顶会/流片！',
+      nodes: ['emb_ctrl', 'emb_sens', 'emb_sim', 'emb_learn', 'emb_vla']
+    }
+  ];
+
+  const PAPER_NODES = NODES.filter(n => n.isPaper);
+  const NODE_MAP = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+  // Extra blessing cards for the 3D Nebula Circular Gallery
+  const EXTRA_CARDS = [
+    {
+      id: 'wish_1', isWish: true, venue: 'XMAS WISH · 01', metric: '2026.12.25',
+      title: '给一睿的圣诞星愿 ✨',
+      summary: '圣诞快乐、天天开心、好好学习、天天向上！愿你的仿真一遍收敛，DRC/LVS 全绿，天天有热可可和小确幸！',
+      why: '科研路上慢慢来，比较快。遇到难啃的论文或 bug，随时回到这棵圣诞树下充充电～'
+    },
+    {
+      id: 'wish_2', isWish: true, venue: 'LAB GUIDE · 02', metric: 'WELCOME',
+      title: '致新入组本科生 Xu-Reta',
+      summary: '从微电子 17 大方向到具身智能 4 大板块，不需要全部学完才出发。先点亮图谱里的「本科入门必点」节点，你已经在星河里发光了！',
+      why: '点击底部「加照片」按钮，可以把你的校园/课题组纪念照永久存入浏览器本地星环画廊哦（IndexedDB）！'
+    }
+  ];
+
+  /* =====================================================================
+     3. LOCAL STORAGE & INDEXEDDB (Mastery, Custom Wish, Uploaded Photos)
+     ===================================================================== */
+  const LS_MASTER = 'xureta_xmas_mastered_v1';
+  const LS_WISH = 'xureta_xmas_wish_v1';
+  let mastered = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_MASTER) || '[]');
+    if (Array.isArray(saved)) mastered = new Set(saved);
+  } catch (e) {}
+
+  function saveMastered() {
+    try { localStorage.setItem(LS_MASTER, JSON.stringify([...mastered])); } catch (e) {}
+    updateProgressHUD();
+  }
+
+  let customWish = '致一睿：圣诞快乐、天天开心、好好学习、天天向上！✨';
+  try {
+    const w = localStorage.getItem(LS_WISH);
+    if (w) customWish = w;
+  } catch (e) {}
+  document.getElementById('wish-text').textContent = customWish;
+  document.getElementById('custom-wish-input').value = customWish;
+
+  // IndexedDB for uploaded gallery photos (mirrors zwxll/galaxy-christmas-tree)
+  let userPhotos = [];
+  const DB_NAME = 'XuRetaCyberXmasDB';
+  function openDB() {
+    return new Promise((res, rej) => {
+      if (!window.indexedDB) return rej('no idb');
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function loadUserPhotos() {
+    try {
+      const db = await openDB();
+      const tx = db.transaction('photos', 'readonly');
+      const store = tx.objectStore('photos');
+      const req = store.getAll();
+      req.onsuccess = () => {
+        userPhotos = (req.result || []).slice(0, 12);
+        rebuildGalleryCards();
+      };
+    } catch (e) {}
+  }
+  async function saveUserPhoto(dataUrl, name) {
+    const entry = { id: 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), dataUrl, name };
+    userPhotos.push(entry);
+    if (userPhotos.length > 12) userPhotos.shift();
+    rebuildGalleryCards();
+    try {
+      const db = await openDB();
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').put(entry);
+    } catch (e) {}
+  }
+
+  /* =====================================================================
+     4. TOAST UTILITY
+     ===================================================================== */
+  let toastTimer = null;
+  function showToast(msg, ms = 2600) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  /* =====================================================================
+     5. GLOBAL 3D CAMERA & INTERACTION STATE
+     ===================================================================== */
+  let currentMode = 'tree'; // 'tree' | 'nebula' | 'graph' | 'text'
+  let graphFilter = 'all';
+  let selectedNodeId = 'p_afp';
+  let hoveredNodeId = null;
+
+  const cam = {
+    yaw: 0.25,
+    pitch: 0.16,
+    dist: 24.0,
+    targetYaw: 0.25,
+    targetPitch: 0.16,
+    targetDist: 24.0,
+    autoSpin: true,
+    isDragging: false,
+    dragMoved: false,
+    lastX: 0,
+    lastY: 0,
+    focal: 1.48 // relative to viewport height * 0.5
+  };
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function getCamBasis() {
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    // camera sits at (dist*cp*sy, dist*sp, dist*cp*cy) looking at (0, 0.2, 0)
+    const cx = cam.dist * cp * sy;
+    const cyPos = cam.dist * sp + 0.4;
+    const cz = cam.dist * cp * cy;
+    // basis
+    const fx = -cp * sy, fy = -sp, fz = -cp * cy; // forward
+    const rx = cy, ry = 0, rz = -sy;              // right
+    const ux = -sp * sy, uy = cp, uz = -sp * cy;  // up
+    return { cx, cyPos, cz, fx, fy, fz, rx, ry, rz, ux, uy, uz };
+  }
+
+  function project3D(x, y, z, basis) {
+    const dx = x - basis.cx, dy = y - basis.cyPos, dz = z - basis.cz;
+    const vx = dx * basis.rx + dy * basis.ry + dz * basis.rz;
+    const vy = dx * basis.ux + dy * basis.uy + dz * basis.uz;
+    const vz = dx * basis.fx + dy * basis.fy + dz * basis.fz;
+    if (vz <= 0.4) return null;
+    const scale = (H * 0.5 * cam.focal) / vz;
+    return { sx: W * 0.5 + vx * scale, sy: H * 0.5 - vy * scale, depth: vz, scale };
+  }
+
+  /* =====================================================================
+     6. WEBGL2 PARTICLE GALAXY ENGINE (Zero External Dependencies!)
+     ===================================================================== */
+  const glCanvas = document.getElementById('gl-canvas');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  let gl = glCanvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: false });
+  const PARTICLE_COUNT = gl ? 30000 : 3200;
+
+  // Buffers for morphing
+  const posFrom = new Float32Array(PARTICLE_COUNT * 3);
+  const posTo   = new Float32Array(PARTICLE_COUNT * 3);
+  const posTree = new Float32Array(PARTICLE_COUNT * 3);
+  const posNebula = new Float32Array(PARTICLE_COUNT * 3);
+  const posGraph  = new Float32Array(PARTICLE_COUNT * 3);
+  const posText   = new Float32Array(PARTICLE_COUNT * 3);
+
+  const colRole = new Float32Array(PARTICLE_COUNT); // 0..1 palette role
+  const pSize   = new Float32Array(PARTICLE_COUNT);
+  const pSeed   = new Float32Array(PARTICLE_COUNT);
+  const pGlow   = new Float32Array(PARTICLE_COUNT); // 0 normal, 1 bright ornament/star
+
+  let morphProgress = 1.0;
+  let morphStart = 0;
+  let morphDuration = 1.35;
+
+  function seededRandom(seed) {
+    let x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  // Generate TREE layout (tiered lush cyber pine + spiral ribbons + 12-ring wafer base + star cluster)
+  function buildTreePositions() {
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const r1 = seededRandom(i * 1.13 + 0.7);
+      const r2 = seededRandom(i * 2.37 + 1.9);
+      const r3 = seededRandom(i * 3.71 + 4.3);
+      pSeed[i] = r3;
+
+      if (i < PARTICLE_COUNT * 0.14) {
+        // 12-ring silicon wafer / concentric galaxy disk at base
+        const ring = Math.floor(r1 * 12);
+        const radius = 1.3 + ring * 0.62 + (r2 - 0.5) * 0.14;
+        const theta = r3 * Math.PI * 2;
+        const wave = Math.sin(theta * 8 + ring) * 0.04;
+        // Occasional wafer die radial trace lines
+        const isTrace = (i % 19 === 0);
+        const tr = isTrace ? (1.0 + r2 * 7.8) : radius;
+        const ta = isTrace ? (Math.floor(r1 * 16) * Math.PI / 8) : theta;
+        posTree[i3]     = Math.cos(ta) * tr;
+        posTree[i3 + 1] = -6.05 + wave + (r2 - 0.5) * 0.06;
+        posTree[i3 + 2] = Math.sin(ta) * tr;
+        colRole[i] = ring % 2 === 0 ? 0.08 : 0.72;
+        pSize[i] = isTrace ? 2.4 : (1.55 + r2 * 1.6);
+        pGlow[i] = isTrace ? 0.72 : 0.42;
+      } else if (i < PARTICLE_COUNT * 0.26) {
+        // Double-helix glowing data ribbons spiraling up the tree
+        const arm = i % 2;
+        const t = r1;
+        const y = -5.6 + t * 12.1;
+        const baseR = (1.0 - t) * 5.05 + 0.22;
+        const angle = t * Math.PI * 9.5 + arm * Math.PI + (r2 - 0.5) * 0.22;
+        const spread = (r3 - 0.5) * 0.22;
+        posTree[i3]     = Math.cos(angle) * (baseR + spread);
+        posTree[i3 + 1] = y + (r2 - 0.5) * 0.16;
+        posTree[i3 + 2] = Math.sin(angle) * (baseR + spread);
+        colRole[i] = arm === 0 ? 0.62 : 0.36; // gold / magenta ribbon
+        pSize[i] = 2.0 + r2 * 2.2;
+        pGlow[i] = 0.82;
+      } else if (i < PARTICLE_COUNT * 0.305) {
+        // Bright hanging silicon-chip ornaments
+        const t = Math.pow(r1, 0.86);
+        const y = -5.2 + t * 10.6;
+        const tierR = (1.0 - t) * 4.65 + 0.35;
+        const angle = r2 * Math.PI * 2;
+        const rad = tierR * (0.94 + r3 * 0.12);
+        posTree[i3]     = Math.cos(angle) * rad;
+        posTree[i3 + 1] = y;
+        posTree[i3 + 2] = Math.sin(angle) * rad;
+        colRole[i] = (i % 3 === 0) ? 0.62 : (i % 3 === 1 ? 0.38 : 0.08);
+        pSize[i] = 3.2 + r3 * 2.8;
+        pGlow[i] = 1.0;
+      } else if (i < PARTICLE_COUNT * 0.90) {
+        // Lush 9-tier conical pine boughs with scalloped starlight edge
+        const tiers = 9;
+        const tierIdx = Math.floor(Math.pow(r1, 1.08) * tiers);
+        const tNorm = tierIdx / (tiers - 1);
+        const localH = r2; // 0 bottom of tier, 1 top
+        const tierYBase = -5.3 + tNorm * 10.6;
+        const tierHeight = 2.1 - tNorm * 0.95;
+        const y = tierYBase + localH * tierHeight;
+        const maxR = (1.0 - (y + 5.7) / 13.0) * 5.25;
+        const scallop = 0.82 + 0.18 * Math.cos((r3 * Math.PI * 2) * (6 + (tierIdx % 3)));
+        const shellBias = Math.pow(seededRandom(i * 5.19), 0.36);
+        const rad = Math.max(0.08, maxR * (1.0 - localH * 0.42) * scallop * shellBias);
+        const angle = r3 * Math.PI * 2 + tierIdx * 0.7;
+        posTree[i3]     = Math.cos(angle) * rad;
+        posTree[i3 + 1] = y - (1.0 - shellBias) * 0.28 + (Math.sin(angle * 5) * 0.08);
+        posTree[i3 + 2] = Math.sin(angle) * rad;
+        // Blend cyan/emerald body with magenta/gold edge tips
+        colRole[i] = shellBias > 0.88 ? (r2 > 0.5 ? 0.62 : 0.36) : (shellBias > 0.5 ? 0.88 : 0.08);
+        pSize[i] = 1.0 + Math.pow(r2, 2.0) * 2.1;
+        pGlow[i] = shellBias > 0.9 ? 0.65 : 0.2;
+      } else {
+        // Surrounding ambient cosmic halo dust
+        const rad = 6.5 + r1 * 18.0;
+        const theta = r2 * Math.PI * 2;
+        const y = (r3 - 0.5) * 18.0;
+        posTree[i3]     = Math.cos(theta) * rad;
+        posTree[i3 + 1] = y;
+        posTree[i3 + 2] = Math.sin(theta) * rad;
+        colRole[i] = r1 > 0.5 ? 0.08 : 0.62;
+        pSize[i] = 0.7 + r3 * 1.6;
+        pGlow[i] = 0.15;
+      }
+    }
+  }
+
+  // Generate NEBULA layout (4-arm swirling spiral galaxy framing the circular gallery)
+  function buildNebulaPositions() {
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const r1 = seededRandom(i * 4.13 + 9.2);
+      const r2 = seededRandom(i * 1.91 + 2.7);
+      const r3 = seededRandom(i * 6.07 + 3.1);
+
+      if (i < PARTICLE_COUNT * 0.14) {
+        // Luminous core sphere
+        const rad = Math.pow(r1, 1.8) * 2.6;
+        const theta = r2 * Math.PI * 2;
+        const phi = Math.acos(2 * r3 - 1);
+        posNebula[i3]     = rad * Math.sin(phi) * Math.cos(theta);
+        posNebula[i3 + 1] = rad * Math.cos(phi) * 0.65;
+        posNebula[i3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+      } else if (i < PARTICLE_COUNT * 0.85) {
+        // 4 spiral arms
+        const arm = i % 4;
+        const dist = 1.4 + Math.pow(r1, 0.78) * 12.8;
+        const swirl = dist * 0.58;
+        const angle = arm * (Math.PI * 0.5) + swirl + (r2 - 0.5) * (0.55 + dist * 0.025);
+        const thickness = (r3 - 0.5) * (0.55 + Math.exp(-dist * 0.18) * 2.6);
+        posNebula[i3]     = Math.cos(angle) * dist;
+        posNebula[i3 + 1] = thickness + Math.sin(dist * 0.5 + arm) * 0.35;
+        posNebula[i3 + 2] = Math.sin(angle) * dist;
+      } else {
+        // Outer spherical starfield
+        const rad = 11.0 + r1 * 16.0;
+        const theta = r2 * Math.PI * 2;
+        const phi = Math.acos(2 * r3 - 1);
+        posNebula[i3]     = rad * Math.sin(phi) * Math.cos(theta);
+        posNebula[i3 + 1] = rad * Math.cos(phi);
+        posNebula[i3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+      }
+    }
+  }
+
+  // Generate GRAPH layout (particles cluster into glowing spheres around the 30 nodes + faint streams along edges)
+  function buildGraphPositions() {
+    const nodeBuckets = Math.floor(PARTICLE_COUNT * 0.44);
+    const edgeBuckets = Math.floor(PARTICLE_COUNT * 0.32);
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const r1 = seededRandom(i * 3.17 + 5.5);
+      const r2 = seededRandom(i * 7.11 + 1.3);
+      const r3 = seededRandom(i * 2.53 + 8.4);
+
+      if (i < nodeBuckets) {
+        const n = NODES[i % NODES.length];
+        const rad = (n.isPaper ? 0.58 : (n.id === 'emb_vla' ? 0.72 : 0.46)) * Math.pow(r1, 0.45);
+        const theta = r2 * Math.PI * 2;
+        const phi = Math.acos(2 * r3 - 1);
+        posGraph[i3]     = n.pos[0] + rad * Math.sin(phi) * Math.cos(theta);
+        posGraph[i3 + 1] = n.pos[1] + rad * Math.cos(phi);
+        posGraph[i3 + 2] = n.pos[2] + rad * Math.sin(phi) * Math.sin(theta);
+      } else if (i < nodeBuckets + edgeBuckets) {
+        const e = EDGES[i % EDGES.length];
+        const a = NODE_MAP[e[0]].pos;
+        const b = NODE_MAP[e[1]].pos;
+        const t = r1;
+        const mx = (a[0] + b[0]) * 0.5;
+        const my = (a[1] + b[1]) * 0.5 + 0.55;
+        const mz = (a[2] + b[2]) * 0.5;
+        const it = 1 - t;
+        const jitter = (r2 - 0.5) * 0.08;
+        posGraph[i3]     = it*it*a[0] + 2*it*t*mx + t*t*b[0] + jitter;
+        posGraph[i3 + 1] = it*it*a[1] + 2*it*t*my + t*t*b[1] + (r3 - 0.5) * 0.08;
+        posGraph[i3 + 2] = it*it*a[2] + 2*it*t*mz + t*t*b[2] + jitter;
+      } else {
+        // Distant deep-space framing ring & dust
+        const rad = 10.5 + r1 * 14.0;
+        const theta = r2 * Math.PI * 2;
+        posGraph[i3]     = Math.cos(theta) * rad;
+        posGraph[i3 + 1] = (r3 - 0.5) * 14.0;
+        posGraph[i3 + 2] = Math.sin(theta) * rad;
+      }
+    }
+  }
+
+  // Generate TEXT layout from offscreen 2D canvas
+  function buildTextPositions(text) {
+    const off = document.createElement('canvas');
+    off.width = 640;
+    off.height = 180;
+    const ctx = off.getContext('2d');
+    ctx.clearRect(0, 0, off.width, off.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontSize = text.length <= 4 ? 104 : (text.length <= 7 ? 78 : 58);
+    ctx.font = `900 ${fontSize}px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`;
+    ctx.fillText(text, off.width * 0.5, off.height * 0.5);
+
+    const img = ctx.getImageData(0, 0, off.width, off.height).data;
+    const pts = [];
+    for (let y = 0; y < off.height; y += 2) {
+      for (let x = 0; x < off.width; x += 2) {
+        if (img[(y * off.width + x) * 4 + 3] > 120) {
+          pts.push([
+            (x - off.width * 0.5) * 0.032,
+            (off.height * 0.5 - y) * 0.032 + 0.6,
+            (Math.random() - 0.5) * 0.55
+          ]);
+        }
+      }
+    }
+    if (pts.length === 0) {
+      posText.set(posNebula);
+      return;
+    }
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      if (i < PARTICLE_COUNT * 0.72) {
+        const p = pts[i % pts.length];
+        posText[i3]     = p[0] + (Math.random() - 0.5) * 0.06;
+        posText[i3 + 1] = p[1] + (Math.random() - 0.5) * 0.06;
+        posText[i3 + 2] = p[2];
+      } else {
+        // Fireworks outer halo ring
+        const r1 = seededRandom(i * 1.7 + 3.2);
+        const r2 = seededRandom(i * 4.3 + 1.1);
+        const rad = 5.5 + r1 * 12.0;
+        const th = r2 * Math.PI * 2;
+        const ph = Math.acos(2 * seededRandom(i * 2.9) - 1);
+        posText[i3]     = rad * Math.sin(ph) * Math.cos(th);
+        posText[i3 + 1] = rad * Math.cos(ph) * 0.7 + 0.6;
+        posText[i3 + 2] = rad * Math.sin(ph) * Math.sin(th);
+      }
+    }
+  }
+
+  buildTreePositions();
+  // Slightly expand the 3D Knowledge Graph layout for cleaner visual separation
+  for (const n of NODES) {
+    n.pos = [n.pos[0] * 1.32, n.pos[1] * 1.15, n.pos[2] * 1.24];
+  }
+  buildNebulaPositions();
+  buildGraphPositions();
+  posFrom.set(posTree);
+  posTo.set(posTree);
+
+  // WebGL2 setup
+  let program = null, vao = null, bufFrom = null, bufTo = null;
+  let uLoc = {};
+
+  function initWebGL2() {
+    if (!gl) return;
+    const vsSrc = `#version 300 es
+      precision highp float;
+      in vec3 aFrom;
+      in vec3 aTo;
+      in float aRole;
+      in float aSize;
+      in float aSeed;
+      in float aGlow;
+
+      uniform float uTime;
+      uniform float uMorph;
+      uniform float uDpr;
+      uniform float uFocal;
+      uniform vec2 uRes;
+      uniform vec3 uCamPos;
+      uniform vec3 uRight;
+      uniform vec3 uUp;
+      uniform vec3 uFwd;
+      uniform vec3 uC1;
+      uniform vec3 uC2;
+      uniform vec3 uC3;
+      uniform vec3 uC4;
+      uniform float uModeId; // 0 tree, 1 nebula, 2 graph, 3 text
+
+      out vec3 vColor;
+      out float vAlpha;
+      out float vGlow;
+
+      void main() {
+        float t = smoothstep(0.0, 1.0, uMorph);
+        vec3 p = mix(aFrom, aTo, t);
+
+        // Gentle organic orbital drift & mid-transition swirl
+        float swirlAmp = sin(t * 3.14159265) * 2.2;
+        float ang = swirlAmp * (aSeed - 0.5) * 0.9;
+        float ca = cos(ang), sa = sin(ang);
+        p.xz = mat2(ca, -sa, sa, ca) * p.xz;
+
+        float breathe = sin(uTime * (0.9 + aSeed * 1.4) + aSeed * 25.0);
+        if (uModeId < 0.5) {
+          p.y += breathe * 0.045;
+        } else if (uModeId < 1.5) {
+          float spin = uTime * 0.08 * (0.6 + aSeed * 0.4);
+          float cs = cos(spin), ss = sin(spin);
+          p.xz = mat2(cs, -ss, ss, cs) * p.xz;
+          p.y += breathe * 0.08;
+        } else if (uModeId < 2.5) {
+          p += vec3(sin(uTime*0.8 + aSeed*12.0), breathe, cos(uTime*0.7 + aSeed*9.0)) * 0.035;
+        } else {
+          p.z += breathe * 0.12;
+        }
+
+        vec3 d = p - uCamPos;
+        float vx = dot(d, uRight);
+        float vy = dot(d, uUp);
+        float vz = dot(d, uFwd);
+
+        if (vz < 0.5) {
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          gl_PointSize = 0.0;
+          return;
+        }
+
+        float scale = (uRes.y * 0.5 * uFocal) / vz;
+        vec2 screen = vec2(vx * scale, vy * scale);
+        gl_Position = vec4(screen / (uRes * 0.5), clamp(vz / 80.0, 0.0, 1.0) * 2.0 - 1.0, 1.0);
+
+        float twinkle = 0.72 + 0.28 * sin(uTime * (2.0 + aSeed * 4.0) + aSeed * 62.8);
+        float ptSize = aSize * (22.0 / max(vz, 3.0)) * uDpr * (0.9 + 0.22 * twinkle);
+        if (aGlow > 0.8) ptSize *= 1.32;
+        if (uModeId > 1.5 && uModeId < 2.5) ptSize *= 0.82;
+        if (uModeId > 2.5) ptSize *= 1.25;
+        gl_PointSize = clamp(ptSize, 1.2, 26.0);
+
+        vec3 col;
+        if (aRole < 0.25) col = uC1;
+        else if (aRole < 0.50) col = uC2;
+        else if (aRole < 0.75) col = uC3;
+        else col = uC4;
+
+        // Slight color warmth shift in text fireworks
+        if (uModeId > 2.5) col = mix(col, uC3, 0.35);
+
+        vColor = mix(col, vec3(1.0), aGlow * 0.14);
+        vAlpha = (0.38 + aGlow * 0.44) * twinkle * smoothstep(58.0, 14.0, vz);
+        vGlow = aGlow;
+      }
+    `;
+
+    const fsSrc = `#version 300 es
+      precision highp float;
+      in vec3 vColor;
+      in float vAlpha;
+      in float vGlow;
+      out vec4 fragColor;
+
+      void main() {
+        vec2 uv = gl_PointCoord * 2.0 - 1.0;
+        float d = dot(uv, uv);
+        if (d > 1.0) discard;
+        float core = exp(-d * (6.8 - vGlow * 1.4));
+        float halo = pow(1.0 - d, 2.0) * (0.55 + vGlow * 0.30);
+        float a = clamp((core + halo) * vAlpha, 0.0, 1.0);
+        fragColor = vec4(vColor * (0.95 + core * 0.38), a);
+      }
+    `;
+
+    const compile = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.warn('Shader error:', gl.getShaderInfoLog(s));
+        return null;
+      }
+      return s;
+    };
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) { gl = null; return; }
+
+    program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.warn('Program link error:', gl.getProgramInfoLog(program));
+      gl = null; return;
+    }
+
+    vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+
+    const makeBuf = (attr, data, size, usage = gl.STATIC_DRAW) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data, usage);
+      const loc = gl.getAttribLocation(program, attr);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      return b;
+    };
+
+    bufFrom = makeBuf('aFrom', posFrom, 3, gl.DYNAMIC_DRAW);
+    bufTo   = makeBuf('aTo',   posTo,   3, gl.DYNAMIC_DRAW);
+    makeBuf('aRole', colRole, 1);
+    makeBuf('aSize', pSize,   1);
+    makeBuf('aSeed', pSeed,   1);
+    makeBuf('aGlow', pGlow,   1);
+
+    gl.bindVertexArray(null);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.disable(gl.DEPTH_TEST);
+
+    ['uTime','uMorph','uDpr','uFocal','uRes','uCamPos','uRight','uUp','uFwd','uC1','uC2','uC3','uC4','uModeId']
+      .forEach(k => uLoc[k] = gl.getUniformLocation(program, k));
+  }
+  initWebGL2();
+
+  function sampleCurrentPositions() {
+    const t = Math.min(1, morphProgress);
+    const st = t * t * (3 - 2 * t);
+    const out = new Float32Array(PARTICLE_COUNT * 3);
+    for (let i = 0; i < out.length; i++) {
+      out[i] = posFrom[i] + (posTo[i] - posFrom[i]) * st;
+    }
+    return out;
+  }
+
+  function triggerMorph(targetArray, duration = 1.25) {
+    posFrom.set(sampleCurrentPositions());
+    posTo.set(targetArray);
+    morphProgress = 0;
+    morphStart = performance.now();
+    morphDuration = duration;
+    if (gl && bufFrom && bufTo) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufFrom);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, posFrom);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufTo);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, posTo);
+    }
+  }
+
+  /* =====================================================================
+     7. 2D FX LAYER: Star Topper, Snowflakes, Shooting Stars, Fireworks,
+        and Crisp 3D Knowledge Graph Edges/Nodes/Packets
+     ===================================================================== */
+  const snowflakes = Array.from({ length: 85 }, (_, i) => ({
+    x: Math.random(), y: Math.random(),
+    r: 1.0 + Math.random() * 2.4,
+    speed: 0.015 + Math.random() * 0.032,
+    drift: (Math.random() - 0.5) * 0.015,
+    phase: Math.random() * Math.PI * 2,
+    kind: i % 9 === 0 ? 'hex' : 'dot'
+  }));
+  const meteors = [];
+  const bursts = [];
+  let projectedNodes = []; // clickable hitboxes in graph mode
+
+  function spawnFirework(x, y, colors) {
+    const count = 68;
+    const colList = colors || ['#00f5ff', '#ff3fa4', '#ffd166', '#2effb4'];
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+      const spd = 1.6 + Math.random() * 4.8;
+      bursts.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.6,
+        life: 1.0,
+        decay: 0.012 + Math.random() * 0.015,
+        color: colList[i % colList.length],
+        size: 1.6 + Math.random() * 2.4
+      });
+    }
+  }
+
+  function spawnMeteor() {
+    meteors.push({
+      x: Math.random() * W * 0.9,
+      y: Math.random() * H * 0.28,
+      vx: 7 + Math.random() * 6,
+      vy: 3.2 + Math.random() * 3.0,
+      life: 1.0,
+      len: 75 + Math.random() * 90
+    });
+  }
+
+  function drawStarTopper(ctx, x, y, time, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    // Outer soft halo
+    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 58);
+    grad.addColorStop(0, 'rgba(255, 250, 220, 0.95)');
+    grad.addColorStop(0.28, 'rgba(255, 209, 102, 0.45)');
+    grad.addColorStop(0.65, 'rgba(0, 245, 255, 0.12)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.fill();
+
+    // Rotating diamond ring
+    ctx.save();
+    ctx.rotate(time * 0.45);
+    ctx.strokeStyle = 'rgba(0, 245, 255, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(0, 0, 22 + Math.sin(time * 2.2) * 2.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // 4-point + 5-point cyber star
+    const drawPolyStar = (outerR, innerR, points, rot, fill) => {
+      ctx.save();
+      ctx.rotate(rot);
+      ctx.beginPath();
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = (Math.PI * i) / points - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 22;
+      ctx.fill();
+      ctx.restore();
+    };
+    const pulse = 1 + Math.sin(time * 3.1) * 0.08;
+    drawPolyStar(23 * pulse, 8.5 * pulse, 5, Math.sin(time * 0.7) * 0.08, '#fff7dc');
+    drawPolyStar(14 * pulse, 3.2 * pulse, 4, time * 0.35, '#00f5ff');
+    ctx.restore();
+  }
+
+  function isNodeVisible(n) {
+    if (graphFilter === 'all') return true;
+    if (graphFilter === 'starter') return Boolean(n.starter || n.id === 'p_cnn_fpga' || n.id === 'p_trf_ob');
+    return n.layer === graphFilter;
+  }
+
+  function drawKnowledgeGraphOverlay(ctx, basis, time) {
+    projectedNodes = [];
+    const projMap = {};
+    for (const n of NODES) {
+      const p = project3D(n.pos[0], n.pos[1], n.pos[2], basis);
+      if (p) {
+        const visible = isNodeVisible(n);
+        const rec = { node: n, ...p, visible };
+        projMap[n.id] = rec;
+        projectedNodes.push(rec);
+      }
+    }
+
+    const activeId = hoveredNodeId || selectedNodeId;
+    const connectedSet = new Set();
+    if (activeId) {
+      connectedSet.add(activeId);
+      for (const e of EDGES) {
+        if (e[0] === activeId) connectedSet.add(e[1]);
+        if (e[1] === activeId) connectedSet.add(e[0]);
+      }
+    }
+
+    // Draw edges + animated data packets
+    ctx.save();
+    for (let i = 0; i < EDGES.length; i++) {
+      const [fromId, toId, kind] = EDGES[i];
+      const pa = projMap[fromId], pb = projMap[toId];
+      if (!pa || !pb) continue;
+      const bothVis = pa.visible && pb.visible;
+      const isHot = activeId && (fromId === activeId || toId === activeId);
+      const a = pa.node.pos, b = pb.node.pos;
+      const pm = project3D((a[0]+b[0])*0.5, (a[1]+b[1])*0.5 + 0.55, (a[2]+b[2])*0.5, basis);
+      if (!pm) continue;
+
+      let alpha = bothVis ? (isHot ? 0.88 : 0.24) : 0.04;
+      let stroke = kind === 'evo' ? '#ffd166' : (kind === 'emb' ? '#ffd166' : (kind === 'paper' ? '#ff5cb8' : '#00f5ff'));
+      if (isHot) {
+        ctx.shadowColor = stroke;
+        ctx.shadowBlur = 10;
+      } else {
+        ctx.shadowBlur = 0;
+      }
+      ctx.strokeStyle = stroke;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = isHot ? 2.1 : 1.0;
+      ctx.beginPath();
+      ctx.moveTo(pa.sx, pa.sy);
+      ctx.quadraticCurveTo(pm.sx, pm.sy, pb.sx, pb.sy);
+      ctx.stroke();
+
+      // Traveling energy packet on visible or hot edges
+      if (bothVis && (isHot || i % 2 === 0)) {
+        const u = (time * (isHot ? 0.65 : 0.32) + i * 0.17) % 1.0;
+        const iu = 1 - u;
+        const qx = iu*iu*pa.sx + 2*iu*u*pm.sx + u*u*pb.sx;
+        const qy = iu*iu*pa.sy + 2*iu*u*pm.sy + u*u*pb.sy;
+        ctx.globalAlpha = isHot ? 0.98 : 0.58;
+        ctx.fillStyle = isHot ? '#ffffff' : stroke;
+        ctx.beginPath();
+        ctx.arc(qx, qy, isHot ? 3.2 : 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Sort nodes back-to-front
+    projectedNodes.sort((a, b) => b.depth - a.depth);
+
+    // Draw node spheres first, collecting label boxes for gentle anti-overlap pass
+    const labelBoxes = [];
+    ctx.save();
+    for (const item of projectedNodes) {
+      const { node, sx, sy, depth, visible } = item;
+      const meta = LAYER_META[node.layer];
+      const isMaster = mastered.has(node.id);
+      const isSelected = node.id === selectedNodeId;
+      const isHover = node.id === hoveredNodeId;
+      const isRel = activeId && connectedSet.has(node.id);
+
+      const dim = !visible ? 0.14 : ((activeId && !isRel && !isSelected && hoveredNodeId) ? 0.35 : 1.0);
+      const baseR = (node.id === 'emb_vla' ? 11.0 : (node.isPaper ? 9.0 : 7.8)) * Math.max(0.62, Math.min(1.28, 26 / depth));
+      item.hitR = Math.max(18, baseR + 10);
+
+      ctx.globalAlpha = dim;
+      const nodeColor = isMaster ? '#ffd166' : meta.color;
+
+      // Halo ring
+      if (isSelected || isHover || isMaster || node.id === 'emb_vla') {
+        ctx.strokeStyle = nodeColor;
+        ctx.lineWidth = isSelected || isHover ? 2.2 : 1.2;
+        ctx.shadowColor = nodeColor;
+        ctx.shadowBlur = isSelected || isHover ? 20 : 10;
+        ctx.beginPath();
+        ctx.arc(sx, sy, baseR + 5 + Math.sin(time * 3 + sx * 0.02) * 1.4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Inner crystal node
+      const g = ctx.createRadialGradient(sx - 1.5, sy - 1.5, 1, sx, sy, baseR);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.42, nodeColor);
+      g.addColorStop(1, 'rgba(6, 12, 28, 0.92)');
+      ctx.fillStyle = g;
+      ctx.shadowColor = nodeColor;
+      ctx.shadowBlur = isSelected || isHover ? 24 : 12;
+      ctx.beginPath();
+      if (node.isPaper) {
+        ctx.moveTo(sx, sy - baseR * 1.18);
+        ctx.lineTo(sx + baseR * 1.18, sy);
+        ctx.lineTo(sx, sy + baseR * 1.18);
+        ctx.lineTo(sx - baseR * 1.18, sy);
+        ctx.closePath();
+      } else {
+        ctx.arc(sx, sy, baseR, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      if (visible && (depth < 48 || isSelected || isHover)) {
+        const label = (isMaster ? '✓ ' : '') + node.short;
+        const fontSize = Math.max(9.5, Math.min(12, Math.round(11.4 * (26 / Math.max(20, depth)))));
+        ctx.font = `700 ${fontSize}px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`;
+        const tw = ctx.measureText(label).width;
+        const lw = tw + 11;
+        const lh = fontSize + 6;
+        labelBoxes.push({
+          item, label, fontSize, dim, nodeColor, isSelected, isHover, isMaster,
+          lx: sx - lw * 0.5, ly: sy + baseR + 4, lw, lh,
+          pri: (isSelected || isHover) ? 3 : (isMaster ? 2 : (node.id === 'emb_vla' ? 2 : 1))
+        });
+      }
+    }
+
+    // Simple 3-pass vertical repulsion so overlapping labels separate gracefully
+    labelBoxes.sort((a, b) => b.pri - a.pri || a.ly - b.ly);
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < labelBoxes.length; i++) {
+        for (let j = i + 1; j < labelBoxes.length; j++) {
+          const A = labelBoxes[i], B = labelBoxes[j];
+          const overlapX = Math.min(A.lx + A.lw, B.lx + B.lw) - Math.max(A.lx, B.lx);
+          const overlapY = Math.min(A.ly + A.lh, B.ly + B.lh) - Math.max(A.ly, B.ly);
+          if (overlapX > -2 && overlapY > -1) {
+            const push = (overlapY + 3) * 0.5;
+            if (B.ly >= A.ly) {
+              if (A.pri <= 1) A.ly -= push * 0.35;
+              B.ly += push * (A.pri > 1 ? 1.5 : 0.85);
+            } else {
+              if (A.pri <= 1) A.ly += push * 0.35;
+              B.ly -= push * (A.pri > 1 ? 1.5 : 0.85);
+            }
+          }
+        }
+      }
+    }
+
+    // Draw separated labels on top
+    ctx.shadowBlur = 0;
+    for (const lb of labelBoxes) {
+      ctx.globalAlpha = lb.dim;
+      ctx.font = `700 ${lb.fontSize}px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`;
+      ctx.fillStyle = lb.isSelected || lb.isHover ? 'rgba(6, 14, 34, 0.94)' : 'rgba(5, 10, 24, 0.82)';
+      ctx.strokeStyle = lb.isSelected || lb.isHover ? lb.nodeColor : 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, lb.lx, lb.ly, lb.lw, lb.lh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = lb.isMaster ? '#ffe599' : '#eef6ff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lb.label, lb.lx + lb.lw * 0.5, lb.ly + lb.lh * 0.5 + 0.5);
+    }
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // Fallback 2D renderer if WebGL2 unavailable
+  function drawParticles2DFallback(ctx, basis, time) {
+    const t = Math.min(1, morphProgress);
+    const st = t * t * (3 - 2 * t);
+    const theme = THEMES[themeIdx];
+    const cols = [theme.c1, theme.c2, theme.c3, theme.c4].map(c => `rgb(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)})`);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const x = posFrom[i3] + (posTo[i3] - posFrom[i3]) * st;
+      const y = posFrom[i3+1] + (posTo[i3+1] - posFrom[i3+1]) * st + Math.sin(time + pSeed[i]*12)*0.05;
+      const z = posFrom[i3+2] + (posTo[i3+2] - posFrom[i3+2]) * st;
+      const p = project3D(x, y, z, basis);
+      if (!p) continue;
+      const ci = colRole[i] < 0.25 ? 0 : (colRole[i] < 0.5 ? 1 : (colRole[i] < 0.75 ? 2 : 3));
+      ctx.fillStyle = cols[ci];
+      ctx.globalAlpha = 0.45 + pGlow[i] * 0.4;
+      const r = Math.max(0.8, pSize[i] * (12 / p.depth));
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* =====================================================================
+     8. 3D CIRCULAR GALLERY (Nebula Mode: 10 Papers + Wishes + User Photos)
+     ===================================================================== */
+  const galleryLayer = document.getElementById('gallery-layer');
+  let galleryItems = [];
+
+  function rebuildGalleryCards() {
+    galleryLayer.innerHTML = '';
+    galleryItems = [];
+
+    const allEntries = [
+      ...PAPER_NODES.map(n => ({ type: 'paper', data: n })),
+      ...EXTRA_CARDS.map(w => ({ type: 'wish', data: w })),
+      ...userPhotos.map(p => ({ type: 'photo', data: p }))
+    ];
+
+    allEntries.forEach((entry, idx) => {
+      const el = document.createElement('div');
+      if (entry.type === 'photo') {
+        el.className = 'holo-card photo-card';
+        el.innerHTML = `
+          <img src="${entry.data.dataUrl}" alt="${escapeHtml(entry.data.name || '记忆')}" />
+          <div class="hc-title" style="font-size:11px;margin:0;text-align:center;">${escapeHtml(entry.data.name || '课题组记忆 ✨')}</div>
+        `;
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          showToast('已展示你上传的专属星环照片 ✨');
+          spawnFirework(ev.clientX, ev.clientY);
+        });
+      } else if (entry.type === 'paper') {
+        const n = entry.data;
+        el.className = 'holo-card';
+        el.innerHTML = `
+          <div class="hc-top">
+            <span class="hc-venue paper mono">${escapeHtml(n.venue)}</span>
+          </div>
+          <div class="hc-title">${escapeHtml(n.short)}</div>
+          <div class="hc-sub">${escapeHtml(n.title)}</div>
+          <div class="hc-foot mono"><span>${escapeHtml(n.metric)}</span><span>详情 →</span></div>
+        `;
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          selectNode(n.id, true);
+        });
+      } else {
+        const w = entry.data;
+        el.className = 'holo-card';
+        el.innerHTML = `
+          <div class="hc-top">
+            <span class="hc-venue wish mono">${escapeHtml(w.venue)}</span>
+            <span class="hc-metric mono">${escapeHtml(w.metric)}</span>
+          </div>
+          <div class="hc-title">${escapeHtml(w.title)}</div>
+          <div class="hc-sub">${escapeHtml(w.summary)}</div>
+          <div class="hc-foot"><span>致 Xu-Reta 一睿</span><span>打开信 →</span></div>
+        `;
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openLetterModal();
+        });
+      }
+      galleryLayer.appendChild(el);
+      galleryItems.push({ el, idx, total: allEntries.length, entry });
+    });
+  }
+  rebuildGalleryCards();
+
+  function updateGalleryProjection(basis, time) {
+    if (currentMode !== 'nebula') return;
+    const total = galleryItems.length;
+    const rx = W < 680 ? 8.2 : 12.2;
+    const rz = W < 680 ? 5.8 : 8.4;
+    for (let i = 0; i < total; i++) {
+      const it = galleryItems[i];
+      const angle = (i / total) * Math.PI * 2 + time * 0.11;
+      const x = Math.cos(angle) * rx;
+      const z = Math.sin(angle) * rz;
+      // Tilted Saturn-like orbit so back cards float above front cards!
+      const y = -Math.sin(angle) * 2.55 + Math.sin(angle * 2 + time * 0.65) * 0.75;
+      const p = project3D(x, y, z, basis);
+      if (!p) {
+        it.el.style.opacity = '0';
+        continue;
+      }
+      const depthNorm = Math.max(0.58, Math.min(1.0, 24 / p.depth));
+      const alpha = Math.max(0.42, Math.min(0.98, (44 - p.depth) / 22));
+      it.el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -50%) scale(${(depthNorm * (W < 680 ? 0.74 : 0.88)).toFixed(3)})`;
+      it.el.style.opacity = alpha.toFixed(3);
+      it.el.style.zIndex = String(Math.round(1000 - p.depth * 10));
+    }
+  }
+
+  /* =====================================================================
+     9. MODE SWITCHING & FIREWORKS TEXT SHOW
+     ===================================================================== */
+  function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('#dock .dock-btn[data-mode]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    galleryLayer.classList.toggle('active', mode === 'nebula');
+    document.getElementById('graph-filters').classList.toggle('active', mode === 'graph');
+
+    if (mode === 'tree') {
+      cam.targetDist = W < 680 ? 27 : 23.5;
+      cam.targetPitch = 0.14;
+      cam.autoSpin = true;
+      triggerMorph(posTree, 1.3);
+      playChime(523.25);
+    } else if (mode === 'nebula') {
+      cam.targetDist = W < 680 ? 32 : 30.5;
+      cam.targetPitch = 0.28;
+      cam.autoSpin = true;
+      triggerMorph(posNebula, 1.35);
+      playChime(659.25);
+      showToast('拖拽星环旋转 · 点击任意导师论文卡查看详情');
+    } else if (mode === 'graph') {
+      cam.targetDist = W < 680 ? 36 : 31.5;
+      cam.targetPitch = 0.11;
+      cam.autoSpin = false;
+      triggerMorph(posGraph, 1.3);
+      playChime(783.99);
+      showToast('点击任意 3D 节点查看课程推荐与学习打卡 ✨');
+    } else if (mode === 'text') {
+      cam.targetYaw = 0;
+      cam.targetPitch = 0.04;
+      cam.targetDist = W < 680 ? 26 : 20.5;
+      cam.autoSpin = false;
+      triggerMorph(posText, 1.15);
+    }
+  }
+
+  let fireworkRunning = false;
+  function launchFireworksText(customText) {
+    if (fireworkRunning) return;
+    fireworkRunning = true;
+    const text = (customText || document.getElementById('custom-firework-input').value || '一睿 圣诞快乐').trim();
+    const cd = document.getElementById('countdown');
+    const steps = ['3', '2', '1'];
+    let idx = 0;
+
+    const tick = () => {
+      if (idx < steps.length) {
+        cd.textContent = steps[idx];
+        cd.classList.add('show');
+        playChime(440 + idx * 140);
+        setTimeout(() => cd.classList.remove('show'), 460);
+        idx++;
+        setTimeout(tick, 680);
+      } else {
+        buildTextPositions(text);
+        setMode('text');
+        const burstsPos = [[W*0.25, H*0.3], [W*0.5, H*0.26], [W*0.75, H*0.32], [W*0.38, H*0.6], [W*0.64, H*0.58]];
+        burstsPos.forEach((bp, i) => setTimeout(() => spawnFirework(bp[0], bp[1]), i * 240));
+        playFireworkSfx();
+        showToast(`🎆 「${text}」 · 圣诞快乐天天开心！`, 3600);
+        setTimeout(() => { fireworkRunning = false; }, 1600);
+      }
+    };
+    tick();
+  }
+
+  /* =====================================================================
+     10. RIGHT DRAWER: NODE INSPECTOR, ROADMAP, MENTOR PAPER LIBRARY
+     ===================================================================== */
+  const drawer = document.getElementById('drawer');
+  const drawerBody = document.getElementById('drawer-body');
+  const drawerKicker = document.getElementById('drawer-kicker');
+  const drawerTitle = document.getElementById('drawer-title');
+  let activeDrawerTab = 'detail';
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function openDrawer(tab = 'detail') {
+    activeDrawerTab = tab;
+    document.querySelectorAll('.d-tab').forEach(t => t.classList.toggle('active', t.dataset.dtab === tab));
+    drawer.classList.add('open');
+    document.body.classList.add('drawer-open');
+    renderDrawer();
+  }
+
+  function selectNode(id, openIt = true) {
+    if (!NODE_MAP[id]) return;
+    selectedNodeId = id;
+    if (openIt) openDrawer('detail');
+    else if (drawer.classList.contains('open')) renderDrawer();
+  }
+
+  function renderDrawer() {
+    if (activeDrawerTab === 'detail') {
+      const n = NODE_MAP[selectedNodeId] || NODES[0];
+      const meta = LAYER_META[n.layer];
+      const isMaster = mastered.has(n.id);
+      const prereqs = EDGES.filter(e => e[1] === n.id).map(e => NODE_MAP[e[0]]).filter(Boolean);
+      const nexts = EDGES.filter(e => e[0] === n.id).map(e => NODE_MAP[e[1]]).filter(Boolean);
+
+      drawerKicker.textContent = meta.label;
+      drawerTitle.textContent = n.title;
+
+      drawerBody.innerHTML = `
+        <div class="badge-row">
+          <span class="pill ${meta.pill}">${escapeHtml(n.source)}</span>
+          ${n.venue ? `<span class="pill pink mono">${escapeHtml(n.venue)}</span>` : ''}
+          ${n.metric ? `<span class="pill gold mono">${escapeHtml(n.metric)}</span>` : ''}
+          ${n.starter ? `<span class="pill gold">⭐ 本科入门必点</span>` : ''}
+          ${(n.tags || []).map(t => `<span class="pill">${escapeHtml(t)}</span>`).join('')}
+        </div>
+
+        <div class="d-text">${escapeHtml(n.summary)}</div>
+
+        <div class="d-sec">
+          <h4>💡 为什么对「机器人芯片」很关键</h4>
+          <div class="d-item" style="border-left:3px solid var(--gold);">${escapeHtml(n.why)}</div>
+        </div>
+
+        <div class="d-sec">
+          <h4>📚 推荐课程 / 精读重点</h4>
+          <div class="d-list">
+            ${(n.courses || []).map(c => `<div class="d-item">• ${escapeHtml(c)}</div>`).join('')}
+          </div>
+        </div>
+
+        ${prereqs.length ? `
+          <div class="d-sec">
+            <h4>⬅ 先修 / 上游输入 (${prereqs.length})</h4>
+            <div class="stage-nodes">
+              ${prereqs.map(p => `<span class="stage-node-chip ${mastered.has(p.id)?'done':''}" data-jump="${p.id}">${escapeHtml(p.short)}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${nexts.length ? `
+          <div class="d-sec">
+            <h4>➡ 进阶 / 下游赋能 (${nexts.length})</h4>
+            <div class="stage-nodes">
+              ${nexts.map(p => `<span class="stage-node-chip ${mastered.has(p.id)?'done':''}" data-jump="${p.id}">${escapeHtml(p.short)}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${n.url ? `<a class="ext-link mono" href="${n.url}" target="_blank" rel="noopener">↗ 前往导师 Wei-Han Yu 的 Google Scholar</a>` : ''}
+
+        <button class="master-btn ${isMaster ? 'done' : ''}" id="toggle-master-btn">
+          ${isMaster ? '✓ 已点亮此节点 · 继续发光！（点击取消）' : '☆ 标记为已学习 / 已掌握'}
+        </button>
+      `;
+
+      drawerBody.querySelectorAll('[data-jump]').forEach(el => {
+        el.addEventListener('click', () => {
+          selectNode(el.dataset.jump, true);
+          playChime(698.46);
+        });
+      });
+      document.getElementById('toggle-master-btn').addEventListener('click', () => {
+        if (mastered.has(n.id)) {
+          mastered.delete(n.id);
+        } else {
+          mastered.add(n.id);
+          spawnFirework(W - 220, H * 0.45, ['#ffd166', '#2effb4', '#00f5ff']);
+          playChime(880);
+          showToast(`太棒了一睿！点亮了「${n.short}」🌟`);
+        }
+        saveMastered();
+        renderDrawer();
+      });
+    } else if (activeDrawerTab === 'roadmap') {
+      drawerKicker.textContent = 'LEARNING ROADMAP · FOR XU-RETA';
+      drawerTitle.textContent = '本科生机器人芯片 4 阶段路线';
+      drawerBody.innerHTML = `
+        <div class="d-text" style="margin-bottom:12px;">
+          融合 <strong>ic-guide</strong>（微电子7大板块/17方向）、<strong>Embodied-AI-Guide</strong>（算法/控制/硬件/仿真基建）与 <strong>Wei-Han Yu</strong> 导师论文脉络，专为刚入组的一睿定制：
+        </div>
+        ${ROADMAP_STAGES.map(st => {
+          const doneCnt = st.nodes.filter(id => mastered.has(id)).length;
+          return `
+            <div class="stage-card">
+              <div class="stage-head">
+                <span class="stage-name">${escapeHtml(st.name)}</span>
+                <span class="stage-time mono">${doneCnt}/${st.nodes.length} · ${escapeHtml(st.time)}</span>
+              </div>
+              <div style="font-size:12px;line-height:1.55;color:var(--muted);">${escapeHtml(st.desc)}</div>
+              <div class="stage-nodes">
+                ${st.nodes.map(id => {
+                  const nd = NODE_MAP[id];
+                  return `<span class="stage-node-chip ${mastered.has(id)?'done':''}" data-jump="${id}">${mastered.has(id)?'✓ ':''}${escapeHtml(nd.short)}</span>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+        <div class="d-sec">
+          <h4>🔗 开源宝库直达</h4>
+          <div class="d-list">
+            <a class="d-item link-item" style="text-decoration:none;" href="https://github.com/Crys-Chen/ic-guide" target="_blank" rel="noopener">
+              <span>📘 Crys-Chen / ic-guide (微电子自学指南)</span><span>↗</span>
+            </a>
+            <a class="d-item link-item" style="text-decoration:none;" href="https://github.com/TianxingChen/Embodied-AI-Guide" target="_blank" rel="noopener">
+              <span>🤖 Embodied-AI-Guide (具身智能指南)</span><span>↗</span>
+            </a>
+            <a class="d-item link-item" style="text-decoration:none;" href="${SCHOLAR_URL}" target="_blank" rel="noopener">
+              <span>🎓 Wei-Han Yu 导师 Google Scholar</span><span>↗</span>
+            </a>
+          </div>
+        </div>
+      `;
+      drawerBody.querySelectorAll('[data-jump]').forEach(el => {
+        el.addEventListener('click', () => {
+          if (currentMode !== 'graph') setMode('graph');
+          selectNode(el.dataset.jump, true);
+        });
+      });
+    } else {
+      drawerKicker.textContent = 'MENTOR PAPERS · UM SKL-AMSV';
+      drawerTitle.textContent = 'Wei-Han Yu AI 芯片代表作 (10)';
+      drawerBody.innerHTML = `
+        <div class="d-text" style="margin-bottom:12px;">
+          澳门大学微电子研究院 / 模拟与混合信号超大规模集成电路国家重点实验室 <strong>于維翰教授 (Wei-Han Yu)</strong> 与团队的 AI/边缘计算/脑机代表作：
+        </div>
+        <div class="d-list">
+          ${PAPER_NODES.map(p => `
+            <div class="d-item link-item" data-jump="${p.id}">
+              <div>
+                <div style="font-weight:700;color:#fff;margin-bottom:3px;">${escapeHtml(p.short)} <span class="mono" style="font-size:10px;color:var(--gold);">${escapeHtml(p.metric)}</span></div>
+                <div style="font-size:11px;color:var(--muted);">${escapeHtml(p.venue)} · ${escapeHtml(p.source)}</div>
+              </div>
+              <span style="color:var(--primary);">→</span>
+            </div>
+          `).join('')}
+        </div>
+        <a class="ext-link mono" style="margin-top:14px;" href="${SCHOLAR_URL}" target="_blank" rel="noopener">↗ 查看全部最新论文 (Google Scholar)</a>
+      `;
+      drawerBody.querySelectorAll('[data-jump]').forEach(el => {
+        el.addEventListener('click', () => selectNode(el.dataset.jump, true));
+      });
+    }
+  }
+
+  function updateProgressHUD() {
+    const cnt = mastered.size;
+    const total = NODES.length;
+    document.getElementById('progress-text').textContent = `图谱进度 ${cnt}/${total}`;
+    document.getElementById('progress-fill').style.width = `${Math.round((cnt / total) * 100)}%`;
+  }
+  updateProgressHUD();
+
+  /* =====================================================================
+     11. PROCEDURAL WEB AUDIO CHRISTMAS MUSIC BOX (100% Offline!)
+     ===================================================================== */
+  let audioCtx = null;
+  let musicOn = false;
+  let musicTimer = null;
+  let noteStep = 0;
+
+  // Melody: "We Wish You a Merry Christmas" + "Jingle Bells" chorus in Hz
+  const N = {
+    C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00, A4:440.00, B4:493.88,
+    C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99, A5:880.00, R:0
+  };
+  const SONG = [
+    // We Wish You a Merry Christmas
+    [N.G4,1],[N.C5,1],[N.C5,.5],[N.D5,.5],[N.C5,.5],[N.B4,.5],[N.A4,1],[N.A4,1],
+    [N.A4,1],[N.D5,1],[N.D5,.5],[N.E5,.5],[N.D5,.5],[N.C5,.5],[N.B4,1],[N.G4,1],
+    [N.G4,1],[N.E5,1],[N.E5,.5],[N.F5,.5],[N.E5,.5],[N.D5,.5],[N.C5,1],[N.A4,1],
+    [N.G4,.5],[N.G4,.5],[N.A4,1],[N.D5,1],[N.B4,1],[N.C5,2],
+    // Jingle Bells
+    [N.E5,1],[N.E5,1],[N.E5,2],[N.E5,1],[N.E5,1],[N.E5,2],
+    [N.E5,1],[N.G5,1],[N.C5,1.5],[N.D5,.5],[N.E5,3],[N.R,1],
+    [N.F5,1],[N.F5,1],[N.F5,1.5],[N.F5,.5],[N.F5,1],[N.E5,1],[N.E5,1],[N.E5,.5],[N.E5,.5],
+    [N.E5,1],[N.D5,1],[N.D5,1],[N.E5,1],[N.D5,2],[N.G5,2]
+  ];
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playChime(freq, dur = 0.5, vol = 0.08) {
+    if (!freq || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc2.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    const g2 = audioCtx.createGain();
+    g2.gain.value = 0.35;
+    osc.connect(gain);
+    osc2.connect(g2); g2.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now); osc2.start(now);
+    osc.stop(now + dur + 0.05); osc2.stop(now + dur + 0.05);
+  }
+
+  function playFireworkSfx() {
+    ensureAudio();
+    if (!audioCtx) return;
+    const freqs = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    freqs.forEach((f, i) => setTimeout(() => playChime(f, 0.7, 0.065), i * 90));
+  }
+
+  function scheduleNextNote() {
+    if (!musicOn) return;
+    const [freq, beats] = SONG[noteStep % SONG.length];
+    noteStep++;
+    const ms = beats * 380;
+    if (freq > 0) {
+      playChime(freq, Math.min(1.4, beats * 0.55), 0.075);
+      // Soft bass sparkle on downbeats
+      if (noteStep % 4 === 1) playChime(freq * 0.5, 0.9, 0.028);
+    }
+    musicTimer = setTimeout(scheduleNextNote, ms);
+  }
+
+  function toggleMusic() {
+    ensureAudio();
+    musicOn = !musicOn;
+    document.getElementById('btn-music').classList.toggle('active', musicOn);
+    if (musicOn) {
+      scheduleNextNote();
+      showToast('🎵 正在播放赛博八音盒圣诞曲');
+    } else {
+      clearTimeout(musicTimer);
+      showToast('音乐已静音');
+    }
+  }
+
+  /* =====================================================================
+     12. DUAL-ENGINE MEDIAPIPE HAND GESTURE CONTROL
+         Primary: @mediapipe/tasks-vision (HandLandmarker, GPU -> CPU)
+         Fallback: Legacy @mediapipe/hands (jsDelivr -> unpkg)
+         Features: Fist/Open/Peace/Pinch/3-2-1 Countdown + Z-zoom + Reticle
+     ===================================================================== */
+  let gestureActive = false;
+  let gestureStream = null;
+  let gestureLoopRaf = null;
+  let lastGestureState = '';
+  let gestureCooldown = 0;
+  let gestureEngineType = ''; // 'tasks-gpu' | 'tasks-cpu' | 'legacy'
+  let handReticle = { visible: false, x: 0.5, y: 0.5, pinching: false, label: '' };
+  let countdownHistory = []; // tracks 3 -> 2 -> 1 finger countdown
+
+  const HAND_CONNECTIONS = [
+    [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+    [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+    [13,17],[17,18],[18,19],[19,20],[0,17]
+  ];
+
+  function loadScriptWithTimeout(src, timeoutMs = 9000) {
+    return new Promise((res, rej) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) return res();
+      const s = document.createElement('script');
+      let done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; s.remove(); rej(new Error('timeout')); } }, timeoutMs);
+      s.src = src; s.async = true; s.crossOrigin = 'anonymous';
+      s.onload = () => { if (!done) { done = true; clearTimeout(timer); res(); } };
+      s.onerror = () => { if (!done) { done = true; clearTimeout(timer); s.remove(); rej(new Error('load failed')); } };
+      document.head.appendChild(s);
+    });
+  }
+
+  function withTimeout(promise, ms, label) {
+    return Promise.race([
+      promise,
+      new Promise((_, rej) => setTimeout(() => rej(new Error(label + ' timeout')), ms))
+    ]);
+  }
+
+  function countExtendedFingers(lm) {
+    const wrist = lm[0];
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    // Rotation-invariant finger extension check using wrist distance ratio
+    const isExt = (tipIdx, pipIdx) => dist(lm[tipIdx], wrist) > dist(lm[pipIdx], wrist) * 1.14;
+    const index = isExt(8, 6);
+    const middle = isExt(12, 10);
+    const ring = isExt(16, 14);
+    const pinky = isExt(20, 18);
+    const thumb = dist(lm[4], lm[17]) > dist(lm[3], lm[17]) * 1.16;
+    const ext = [index, middle, ring, pinky].filter(Boolean).length;
+    return { index, middle, ring, pinky, thumb, ext, total: ext + (thumb ? 1 : 0) };
+  }
+
+  function drawHandSkeleton(ovCtx, lm, w, h) {
+    ovCtx.clearRect(0, 0, w, h);
+    ovCtx.save();
+    ovCtx.strokeStyle = 'rgba(0, 245, 255, 0.72)';
+    ovCtx.lineWidth = 1.6;
+    for (const [a, b] of HAND_CONNECTIONS) {
+      ovCtx.beginPath();
+      ovCtx.moveTo(lm[a].x * w, lm[a].y * h);
+      ovCtx.lineTo(lm[b].x * w, lm[b].y * h);
+      ovCtx.stroke();
+    }
+    for (let i = 0; i < lm.length; i++) {
+      const pt = lm[i];
+      const isTip = i === 4 || i === 8 || i === 12 || i === 16 || i === 20;
+      ovCtx.fillStyle = i === 8 ? '#ffd166' : (isTip ? '#ff3fa4' : '#00f5ff');
+      ovCtx.beginPath();
+      ovCtx.arc(pt.x * w, pt.y * h, isTip ? 3.0 : 1.8, 0, Math.PI * 2);
+      ovCtx.fill();
+    }
+    ovCtx.restore();
+  }
+
+  function handleHandLandmarks(lm, ovCtx, ovW, ovH, labelEl) {
+    drawHandSkeleton(ovCtx, lm, ovW, ovH);
+
+    // Mirror X coordinate so screen matches natural mirror view
+    const palmX = 1 - lm[9].x;
+    const palmY = lm[9].y;
+    const tipX = 1 - lm[8].x;
+    const tipY = lm[8].y;
+
+    // Hand size (wrist to middle MCP) drives smooth Z-axis zoom
+    const handSpan = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
+    const desiredDist = Math.max(15.5, Math.min(37, 41 - handSpan * 66));
+
+    // Smooth camera orbit & zoom
+    cam.targetYaw = (palmX - 0.5) * 4.2;
+    cam.targetPitch = Math.max(-0.42, Math.min(0.68, (0.5 - palmY) * 1.15 + 0.12));
+    cam.targetDist = cam.targetDist * 0.85 + desiredDist * 0.15;
+    cam.autoSpin = false;
+
+    const f = countExtendedFingers(lm);
+    const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+    const isPinch = pinchDist < Math.max(0.045, handSpan * 0.24);
+
+    // Update golden fingertip reticle on main 3D overlay
+    handReticle.visible = true;
+    handReticle.x = tipX * W;
+    handReticle.y = tipY * H;
+    handReticle.pinching = isPinch;
+
+    // Hover node highlight in Graph mode using fingertip reticle
+    if (currentMode === 'graph') {
+      let found = null;
+      for (let i = projectedNodes.length - 1; i >= 0; i--) {
+        const it = projectedNodes[i];
+        if (!it.visible) continue;
+        if (Math.hypot(handReticle.x - it.sx, handReticle.y - it.sy) <= it.hitR + 12) {
+          found = it.node.id;
+          break;
+        }
+      }
+      hoveredNodeId = found;
+    }
+
+    const now = performance.now();
+
+    // Track 3 -> 2 -> 1 countdown gesture (index+middle+ring -> index+middle -> index)
+    let cdDigit = 0;
+    if (f.index && f.middle && f.ring && !f.pinky) cdDigit = 3;
+    else if (f.index && f.middle && !f.ring && !f.pinky) cdDigit = 2;
+    else if (f.index && !f.middle && !f.ring && !f.pinky) cdDigit = 1;
+
+    if (cdDigit > 0) {
+      const last = countdownHistory[countdownHistory.length - 1];
+      if (!last || last.d !== cdDigit) {
+        countdownHistory.push({ d: cdDigit, t: now });
+        countdownHistory = countdownHistory.filter(item => now - item.t < 4200);
+        if (countdownHistory.length >= 3) {
+          const tail = countdownHistory.slice(-3).map(x => x.d).join('');
+          if (tail === '321' && now > gestureCooldown) {
+            countdownHistory = [];
+            gestureCooldown = now + 2600;
+            labelEl.textContent = '🎉 3→2→1 烟花秀！';
+            handReticle.label = '3-2-1 FIREWORKS';
+            launchFireworksText();
+            return;
+          }
+        }
+      }
+    }
+
+    // Standard mode gestures
+    let gName = '';
+    if (isPinch) gName = 'pinch';
+    else if (f.total === 0 || (f.ext === 0 && !f.thumb)) gName = 'fist';
+    else if (f.index && f.middle && !f.ring && !f.pinky) gName = 'peace';
+    else if (f.ext >= 4) gName = 'open';
+
+    handReticle.label =
+      gName === 'pinch' ? 'PINCH' :
+      gName === 'fist' ? 'TREE' :
+      gName === 'peace' ? 'GRAPH' :
+      gName === 'open' ? 'NEBULA' : '';
+
+    if (gName && gName !== lastGestureState && now > gestureCooldown) {
+      lastGestureState = gName;
+      gestureCooldown = now + 1150;
+      if (gName === 'fist') {
+        labelEl.textContent = '✊ 握拳 → 圣诞树';
+        setMode('tree');
+      } else if (gName === 'open') {
+        labelEl.textContent = '🖐 张掌 → 论文星环';
+        setMode('nebula');
+      } else if (gName === 'peace') {
+        labelEl.textContent = '✌️ 比V → 芯片图谱';
+        setMode('graph');
+      } else if (gName === 'pinch') {
+        if (currentMode === 'graph' && hoveredNodeId) {
+          labelEl.textContent = `👌 捏合选中 → ${NODE_MAP[hoveredNodeId].short}`;
+          selectNode(hoveredNodeId, true);
+          playChime(783.99);
+        } else {
+          labelEl.textContent = '👌 捏合 → 绽放星光烟花';
+          spawnFirework(handReticle.x, handReticle.y);
+          playFireworkSfx();
+        }
+      }
+    } else if (!gName && cdDigit > 0) {
+      labelEl.textContent = `倒计时 ${cdDigit}（按 3→2→1 放烟花）`;
+    }
+  }
+
+  function stopGesture() {
+    gestureActive = false;
+    handReticle.visible = false;
+    if (gestureLoopRaf) { cancelAnimationFrame(gestureLoopRaf); gestureLoopRaf = null; }
+    if (gestureStream) {
+      gestureStream.getTracks().forEach(t => t.stop());
+      gestureStream = null;
+    }
+    const video = document.getElementById('gesture-video');
+    if (video) video.srcObject = null;
+    document.getElementById('btn-gesture').classList.remove('active');
+    document.getElementById('gesture-box').classList.remove('active');
+  }
+
+  async function initTasksVision(labelEl) {
+    labelEl.textContent = '加载 MediaPipe Vision…';
+    const mod = await withTimeout(
+      import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs'),
+      9000, 'tasks-vision import'
+    );
+    const vision = await withTimeout(
+      mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'),
+      9000, 'wasm resolver'
+    );
+    const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+    try {
+      const hl = await withTimeout(mod.HandLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+        runningMode: 'VIDEO',
+        numHands: 1,
+        minHandDetectionConfidence: 0.6,
+        minHandPresenceConfidence: 0.55,
+        minTrackingConfidence: 0.55
+      }), 11000, 'GPU model');
+      gestureEngineType = 'tasks-gpu';
+      return hl;
+    } catch (e) {
+      const hl = await withTimeout(mod.HandLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+        runningMode: 'VIDEO',
+        numHands: 1
+      }), 11000, 'CPU model');
+      gestureEngineType = 'tasks-cpu';
+      return hl;
+    }
+  }
+
+  async function initLegacyHands(labelEl) {
+    labelEl.textContent = '切换兼容引擎加载中…';
+    const cdns = [
+      'https://cdn.jsdelivr.net/npm/@mediapipe/hands/',
+      'https://unpkg.com/@mediapipe/hands/'
+    ];
+    let lastErr = null;
+    for (const base of cdns) {
+      try {
+        await loadScriptWithTimeout(base + 'hands.js', 9000);
+        const hands = new window.Hands({ locateFile: f => base + f });
+        hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.55 });
+        gestureEngineType = 'legacy';
+        return hands;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('Legacy CDN unavailable');
+  }
+
+  async function toggleGesture() {
+    if (gestureActive) {
+      stopGesture();
+      showToast('手势追踪已关闭');
+      return;
+    }
+
+    const btn = document.getElementById('btn-gesture');
+    const box = document.getElementById('gesture-box');
+    const video = document.getElementById('gesture-video');
+    const ov = document.getElementById('gesture-overlay');
+    const ovCtx = ov.getContext('2d');
+    const label = document.getElementById('gesture-label');
+    const engineTag = document.getElementById('gesture-engine');
+
+    if (!window.isSecureContext) {
+      showToast('⚠️ 浏览器要求 HTTPS 或 localhost 才能调用摄像头！请用在线 HTTPS 链接打开。', 4600);
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('⚠️ 当前浏览器不支持摄像头 API，请使用新版 Chrome / Edge / Safari。', 4200);
+      return;
+    }
+
+    box.classList.add('active');
+    btn.classList.add('active');
+    engineTag.textContent = 'LOAD';
+    label.textContent = '请求摄像头权限…';
+    ov.width = 204; ov.height = 136;
+
+    try {
+      gestureStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        audio: false
+      });
+      video.srcObject = gestureStream;
+      await video.play();
+      gestureActive = true;
+    } catch (camErr) {
+      stopGesture();
+      const msg = camErr && camErr.name === 'NotAllowedError'
+        ? '摄像头权限被拒绝，请在浏览器地址栏允许摄像头后重试。'
+        : '未检测到可用摄像头或被其他应用占用，可继续使用鼠标/触控交互！';
+      showToast('⚠️ ' + msg, 4400);
+      return;
+    }
+
+    // Try modern Tasks Vision first, then automatic legacy fallback
+    try {
+      const landmarker = await initTasksVision(label);
+      engineTag.textContent = gestureEngineType === 'tasks-gpu' ? 'V2 GPU' : 'V2 CPU';
+      label.textContent = '就绪！请对着镜头伸出手 ✨';
+      showToast('📷 手势识别已开启（Tasks Vision 引擎）', 2800);
+
+      let lastVidTime = -1;
+      const detectLoop = () => {
+        if (!gestureActive) return;
+        if (video.readyState >= 2 && video.currentTime !== lastVidTime) {
+          lastVidTime = video.currentTime;
+          try {
+            const res = landmarker.detectForVideo(video, performance.now());
+            if (res && res.landmarks && res.landmarks.length > 0) {
+              handleHandLandmarks(res.landmarks[0], ovCtx, ov.width, ov.height, label);
+            } else {
+              ovCtx.clearRect(0, 0, ov.width, ov.height);
+              handReticle.visible = false;
+              label.textContent = '未检测到手掌…';
+            }
+          } catch (e) {}
+        }
+        gestureLoopRaf = requestAnimationFrame(detectLoop);
+      };
+      detectLoop();
+    } catch (v2Err) {
+      console.warn('Tasks Vision fallback:', v2Err);
+      try {
+        const hands = await initLegacyHands(label);
+        engineTag.textContent = 'V1';
+        label.textContent = '兼容引擎就绪！伸出手吧 ✨';
+        showToast('📷 手势识别已开启（MediaPipe Hands 兼容引擎）', 2800);
+        hands.onResults(results => {
+          if (!gestureActive) return;
+          if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            handleHandLandmarks(results.multiHandLandmarks[0], ovCtx, ov.width, ov.height, label);
+          } else {
+            ovCtx.clearRect(0, 0, ov.width, ov.height);
+            handReticle.visible = false;
+            label.textContent = '未检测到手掌…';
+          }
+        });
+        const sendLoop = async () => {
+          if (!gestureActive) return;
+          if (video.readyState >= 2) {
+            try { await hands.send({ image: video }); } catch (e) {}
+          }
+          gestureLoopRaf = requestAnimationFrame(sendLoop);
+        };
+        sendLoop();
+      } catch (v1Err) {
+        stopGesture();
+        showToast('⚠️ 当前网络无法连接 MediaPipe 模型 CDN（建议开启代理或直接用鼠标/触控交互）。', 5000);
+      }
+    }
+  }
+
+  /* =====================================================================
+     13. EVENT BINDINGS (Orbit, Zoom, Hit-testing, Buttons, Modal)
+     ===================================================================== */
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    glCanvas.width = Math.round(W * DPR);
+    glCanvas.height = Math.round(H * DPR);
+    fxCanvas.width = Math.round(W * DPR);
+    fxCanvas.height = Math.round(H * DPR);
+    if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function getPointerPos(e) {
+    if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  glCanvas.addEventListener('pointerdown', e => {
+    cam.isDragging = true;
+    cam.dragMoved = false;
+    cam.lastX = e.clientX;
+    cam.lastY = e.clientY;
+    cam.autoSpin = false;
+    ensureAudio();
+  });
+
+  window.addEventListener('pointermove', e => {
+    const p = getPointerPos(e);
+    if (cam.isDragging) {
+      const dx = p.x - cam.lastX;
+      const dy = p.y - cam.lastY;
+      if (Math.abs(dx) + Math.abs(dy) > 3) cam.dragMoved = true;
+      cam.targetYaw -= dx * 0.0072;
+      cam.targetPitch = Math.max(-0.72, Math.min(0.88, cam.targetPitch + dy * 0.0055));
+      cam.lastX = p.x;
+      cam.lastY = p.y;
+    } else if (currentMode === 'graph') {
+      let found = null;
+      for (let i = projectedNodes.length - 1; i >= 0; i--) {
+        const it = projectedNodes[i];
+        if (!it.visible) continue;
+        if (Math.hypot(p.x - it.sx, p.y - it.sy) <= it.hitR) { found = it.node.id; break; }
+      }
+      hoveredNodeId = found;
+      glCanvas.style.cursor = found ? 'pointer' : 'grab';
+    } else {
+      hoveredNodeId = null;
+      glCanvas.style.cursor = 'grab';
+    }
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (cam.isDragging && !cam.dragMoved && e.target === glCanvas) {
+      if (currentMode === 'graph') {
+        for (let i = projectedNodes.length - 1; i >= 0; i--) {
+          const it = projectedNodes[i];
+          if (!it.visible) continue;
+          if (Math.hypot(e.clientX - it.sx, e.clientY - it.sy) <= it.hitR) {
+            selectNode(it.node.id, true);
+            playChime(740);
+            break;
+          }
+        }
+      } else {
+        spawnFirework(e.clientX, e.clientY);
+        playChime(587 + Math.random() * 260, 0.35, 0.045);
+      }
+    }
+    cam.isDragging = false;
+  });
+
+  glCanvas.addEventListener('dblclick', e => {
+    spawnFirework(e.clientX, e.clientY);
+    playFireworkSfx();
+  });
+
+  glCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    cam.targetDist = Math.max(10.5, Math.min(42, cam.targetDist + e.deltaY * 0.015));
+  }, { passive: false });
+
+  // Dock buttons
+  document.getElementById('btn-tree').addEventListener('click', () => { ensureAudio(); setMode('tree'); });
+  document.getElementById('btn-nebula').addEventListener('click', () => { ensureAudio(); setMode('nebula'); });
+  document.getElementById('btn-graph').addEventListener('click', () => { ensureAudio(); setMode('graph'); });
+  document.getElementById('btn-fireworks').addEventListener('click', () => { ensureAudio(); launchFireworksText(); });
+  document.getElementById('btn-gesture').addEventListener('click', toggleGesture);
+  document.getElementById('btn-music').addEventListener('click', toggleMusic);
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    const t = THEMES[themeIdx];
+    document.body.dataset.theme = t.id;
+    showToast(`已切换主题：${t.name}`);
+    playChime(659.25 + themeIdx * 80, 0.35, 0.05);
+  });
+
+  const photoInput = document.getElementById('photo-input');
+  document.getElementById('btn-upload').addEventListener('click', () => photoInput.click());
+  photoInput.addEventListener('change', e => {
+    const files = [...(e.target.files || [])].slice(0, 6);
+    if (!files.length) return;
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        saveUserPhoto(reader.result, file.name.replace(/\.[^.]+$/, '').slice(0, 14));
+      };
+      reader.readAsDataURL(file);
+    });
+    setMode('nebula');
+    showToast(`已添加 ${files.length} 张照片到论文星环（本地保存）✨`);
+    photoInput.value = '';
+  });
+
+  // Graph filter pills
+  document.querySelectorAll('#graph-filters .filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      graphFilter = chip.dataset.filter;
+      document.querySelectorAll('#graph-filters .filter-chip').forEach(c => c.classList.toggle('active', c === chip));
+      playChime(620);
+    });
+  });
+
+  // Drawer controls
+  document.getElementById('drawer-close').addEventListener('click', () => {
+    drawer.classList.remove('open');
+    document.body.classList.remove('drawer-open');
+  });
+  document.querySelectorAll('.d-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      activeDrawerTab = tab.dataset.dtab;
+      document.querySelectorAll('.d-tab').forEach(t => t.classList.toggle('active', t === tab));
+      renderDrawer();
+    });
+  });
+  document.getElementById('progress-pill').addEventListener('click', () => openDrawer('roadmap'));
+
+  // Letter Modal
+  const letterModal = document.getElementById('letter-modal');
+  function openLetterModal() { letterModal.classList.add('open'); }
+  function closeLetterModal() { letterModal.classList.remove('open'); }
+  document.getElementById('btn-letter').addEventListener('click', openLetterModal);
+  document.getElementById('letter-close').addEventListener('click', closeLetterModal);
+  letterModal.addEventListener('click', e => { if (e.target === letterModal) closeLetterModal(); });
+
+  document.getElementById('enter-tree-btn').addEventListener('click', () => { closeLetterModal(); ensureAudio(); setMode('tree'); });
+  document.getElementById('enter-graph-btn').addEventListener('click', () => { closeLetterModal(); ensureAudio(); setMode('graph'); openDrawer('detail'); });
+  document.getElementById('enter-roadmap-btn').addEventListener('click', () => { closeLetterModal(); ensureAudio(); setMode('graph'); openDrawer('roadmap'); });
+
+  document.getElementById('launch-custom-btn').addEventListener('click', () => {
+    closeLetterModal();
+    ensureAudio();
+    launchFireworksText(document.getElementById('custom-firework-input').value);
+  });
+  document.getElementById('save-wish-btn').addEventListener('click', () => {
+    const val = document.getElementById('custom-wish-input').value.trim();
+    if (!val) return;
+    customWish = val;
+    document.getElementById('wish-text').textContent = customWish;
+    try { localStorage.setItem(LS_WISH, customWish); } catch (e) {}
+    showToast('右上角圣诞寄语已更新 ✨');
+  });
+
+  // Load saved photos & show welcome card briefly after initial dramatic entrance
+  loadUserPhotos();
+  setTimeout(() => {
+    spawnFirework(W * 0.5, H * 0.25);
+  }, 550);
+
+  /* =====================================================================
+     14. MAIN ANIMATION LOOP (60 FPS)
+     ===================================================================== */
+  let lastT = performance.now();
+  let meteorCooldown = 2.2;
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) * 0.001);
+    lastT = now;
+    const time = now * 0.001;
+
+    if (morphProgress < 1) {
+      morphProgress = Math.min(1, (now - morphStart) / (morphDuration * 1000));
+    }
+
+    if (cam.autoSpin && !cam.isDragging) {
+      cam.targetYaw += dt * (currentMode === 'nebula' ? 0.14 : 0.2);
+    }
+    const damp = 1 - Math.exp(-dt * 5.2);
+    cam.yaw += (cam.targetYaw - cam.yaw) * damp;
+    cam.pitch += (cam.targetPitch - cam.pitch) * damp;
+    cam.dist += (cam.targetDist - cam.dist) * damp;
+
+    const basis = getCamBasis();
+    const theme = THEMES[themeIdx];
+    const modeId = currentMode === 'tree' ? 0 : (currentMode === 'nebula' ? 1 : (currentMode === 'graph' ? 2 : 3));
+
+    // Render WebGL2 Particles
+    if (gl && program) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(program);
+      gl.bindVertexArray(vao);
+      gl.uniform1f(uLoc.uTime, time);
+      gl.uniform1f(uLoc.uMorph, morphProgress);
+      gl.uniform1f(uLoc.uDpr, DPR);
+      gl.uniform1f(uLoc.uFocal, cam.focal);
+      gl.uniform2f(uLoc.uRes, glCanvas.width, glCanvas.height);
+      gl.uniform3f(uLoc.uCamPos, basis.cx, basis.cyPos, basis.cz);
+      gl.uniform3f(uLoc.uRight, basis.rx, basis.ry, basis.rz);
+      gl.uniform3f(uLoc.uUp, basis.ux, basis.uy, basis.uz);
+      gl.uniform3f(uLoc.uFwd, basis.fx, basis.fy, basis.fz);
+      gl.uniform3fv(uLoc.uC1, theme.c1);
+      gl.uniform3fv(uLoc.uC2, theme.c2);
+      gl.uniform3fv(uLoc.uC3, theme.c3);
+      gl.uniform3fv(uLoc.uC4, theme.c4);
+      gl.uniform1f(uLoc.uModeId, modeId);
+      gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
+      gl.bindVertexArray(null);
+    }
+
+    // Render 2D FX Overlay
+    fxCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fxCtx.clearRect(0, 0, W, H);
+
+    if (!gl) drawParticles2DFallback(fxCtx, basis, time);
+
+    // Snowflakes
+    fxCtx.save();
+    for (const s of snowflakes) {
+      s.y += s.speed * dt;
+      s.x += (s.drift + Math.sin(time + s.phase) * 0.006) * dt;
+      if (s.y > 1.03) { s.y = -0.03; s.x = Math.random(); }
+      if (s.x > 1.03) s.x = -0.03;
+      if (s.x < -0.03) s.x = 1.03;
+      const sx = s.x * W, sy = s.y * H;
+      fxCtx.fillStyle = s.kind === 'hex' ? 'rgba(0,245,255,0.45)' : 'rgba(230,244,255,0.52)';
+      fxCtx.beginPath();
+      fxCtx.arc(sx, sy, s.r, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.restore();
+
+    // Shooting stars
+    meteorCooldown -= dt;
+    if (meteorCooldown <= 0) {
+      spawnMeteor();
+      meteorCooldown = 3.2 + Math.random() * 4.2;
+    }
+    fxCtx.save();
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.x += m.vx; m.y += m.vy; m.life -= dt * 0.9;
+      if (m.life <= 0) { meteors.splice(i, 1); continue; }
+      const g = fxCtx.createLinearGradient(m.x, m.y, m.x - m.len, m.y - m.len * 0.45);
+      g.addColorStop(0, `rgba(255, 248, 220, ${m.life * 0.9})`);
+      g.addColorStop(0.4, `rgba(0, 245, 255, ${m.life * 0.45})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      fxCtx.strokeStyle = g;
+      fxCtx.lineWidth = 2;
+      fxCtx.beginPath();
+      fxCtx.moveTo(m.x, m.y);
+      fxCtx.lineTo(m.x - m.len, m.y - m.len * 0.45);
+      fxCtx.stroke();
+    }
+    fxCtx.restore();
+
+    // Tree Star Topper
+    if (currentMode === 'tree') {
+      const top = project3D(0, 7.15, 0, basis);
+      if (top) drawStarTopper(fxCtx, top.sx, top.sy, time, theme.star);
+    }
+
+    // Interactive Knowledge Graph Overlay
+    if (currentMode === 'graph') {
+      drawKnowledgeGraphOverlay(fxCtx, basis, time);
+    }
+
+    // Nebula Gallery projection
+    updateGalleryProjection(basis, time);
+
+    // Firework bursts
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = 'lighter';
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i];
+      b.x += b.vx; b.y += b.vy;
+      b.vy += 0.055; // gravity
+      b.vx *= 0.982; b.vy *= 0.982;
+      b.life -= b.decay;
+      if (b.life <= 0) { bursts.splice(i, 1); continue; }
+      fxCtx.globalAlpha = b.life;
+      fxCtx.fillStyle = b.color;
+      fxCtx.beginPath();
+      fxCtx.arc(b.x, b.y, b.size * b.life, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.restore();
+
+    // Golden Fingertip Reticle when Hand Tracking is active
+    if (handReticle.visible) {
+      fxCtx.save();
+      const rx = handReticle.x, ry = handReticle.y;
+      const rad = handReticle.pinching ? 11 : 19 + Math.sin(time * 5) * 2.2;
+      fxCtx.strokeStyle = handReticle.pinching ? '#ff3fa4' : '#ffd166';
+      fxCtx.shadowColor = fxCtx.strokeStyle;
+      fxCtx.shadowBlur = 16;
+      fxCtx.lineWidth = handReticle.pinching ? 2.6 : 1.7;
+      fxCtx.beginPath(); fxCtx.arc(rx, ry, rad, 0, Math.PI * 2); fxCtx.stroke();
+      fxCtx.beginPath();
+      fxCtx.moveTo(rx - rad - 6, ry); fxCtx.lineTo(rx - rad + 4, ry);
+      fxCtx.moveTo(rx + rad - 4, ry); fxCtx.lineTo(rx + rad + 6, ry);
+      fxCtx.moveTo(rx, ry - rad - 6); fxCtx.lineTo(rx, ry - rad + 4);
+      fxCtx.moveTo(rx, ry + rad - 4); fxCtx.lineTo(rx, ry + rad + 6);
+      fxCtx.stroke();
+      fxCtx.fillStyle = '#fff8dc';
+      fxCtx.beginPath(); fxCtx.arc(rx, ry, 3.2, 0, Math.PI * 2); fxCtx.fill();
+      if (handReticle.label) {
+        fxCtx.shadowBlur = 0;
+        fxCtx.font = '700 10px "JetBrains Mono", Consolas, monospace';
+        fxCtx.fillStyle = '#ffd166';
+        fxCtx.textAlign = 'center';
+        fxCtx.fillText(handReticle.label, rx, ry - rad - 10);
+      }
+      fxCtx.restore();
+    }
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
